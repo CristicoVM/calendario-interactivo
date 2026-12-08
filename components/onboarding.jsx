@@ -1,13 +1,16 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Camera, ChartLine, Dumbbell, Sparkles, Utensils } from 'lucide-react';
+import { ArrowLeft, Camera, ChartLine, Dumbbell, LogIn, Sparkles, Utensils } from 'lucide-react';
 import { calcTargets } from '../lib/nutrition.js';
 import { ageFromBirthDate } from '../lib/dates.js';
 import { setProfile, validateProfile } from '../lib/state.js';
 import { replaceState, update } from '../lib/store.js';
 import { generateDemoState } from '../lib/demo.js';
-import { Button, cx } from './ui.jsx';
+import { Button, cx, useToast } from './ui.jsx';
+import { AccountSheet } from './account/account-sheet.jsx';
+import { getState } from '../lib/store.js';
+import { useSyncStatus } from '../lib/sync-client.js';
 import { ActivityFields, GoalFields, PersonalFields } from './profile-fields.jsx';
 import { TargetsSummary } from './targets-summary.jsx';
 
@@ -18,6 +21,9 @@ export function Onboarding() {
     const [step, setStep] = useState(0);
     const [form, setForm] = useState({ name: '', sex: '', birthDate: '', heightCm: '', weightKg: '', activity: '', goal: '', rateKgPerWeek: 0.5 });
     const [showErrors, setShowErrors] = useState(false);
+    const [loginOpen, setLoginOpen] = useState(false);
+    const sync = useSyncStatus();
+    const toast = useToast();
 
     const errors = useMemo(() => validateProfile(form), [form]);
     const stepErrors = STEP_FIELDS[step].filter((k) => errors[k]);
@@ -66,12 +72,29 @@ export function Onboarding() {
                     <Button size="lg" onClick={() => setStep(1)}>
                         Crear mi perfil
                     </Button>
+                    {sync.accounts?.configured && !sync.user && (
+                        <Button variant="outline" onClick={() => setLoginOpen(true)}>
+                            <LogIn className="h-4 w-4" aria-hidden />
+                            Ya tengo cuenta
+                        </Button>
+                    )}
                     <Button variant="ghost" onClick={() => replaceState(generateDemoState())}>
                         <Sparkles className="h-4 w-4" aria-hidden />
                         Explorar con datos de ejemplo
                     </Button>
                 </div>
-                <p className="mt-6 text-center text-xs text-muted">Tus datos se guardan solo en este dispositivo.</p>
+                <p className="mt-6 text-center text-xs text-muted">
+                    {sync.user ? `Sesión iniciada como ${sync.user.email}. Crea tu perfil y se sincronizará.` : 'Tus datos se guardan en este dispositivo. Puedes crear una cuenta para sincronizarlos.'}
+                </p>
+                <AccountSheet
+                    open={loginOpen}
+                    onClose={() => setLoginOpen(false)}
+                    initialMode="login"
+                    onDone={() => {
+                        if (!getState().profile) toast('Sesión iniciada. Tu cuenta aún no tiene perfil: créalo ahora.');
+                        else toast('Datos recuperados de tu cuenta');
+                    }}
+                />
             </div>
         );
     }

@@ -48,7 +48,7 @@ export function Button({ variant = 'primary', size = 'md', loading = false, clas
 
 export function Card({ className, children, ...props }) {
     return (
-        <section className={cx('card p-4', className)} {...props}>
+        <section className={cx('card min-w-0 p-4', className)} {...props}>
             {children}
         </section>
     );
@@ -115,7 +115,7 @@ export function Segmented({ options, value, onChange, label, size = 'md', classN
                         onClick={() => onChange(o.value)}
                         className={cx(
                             'flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 font-medium transition',
-                            size === 'sm' ? 'h-8 text-xs' : 'h-9 text-sm',
+                            size === 'sm' ? 'h-8 text-xs' : size === 'tabs' ? 'h-12 flex-col gap-0.5 text-[11px] sm:h-9 sm:flex-row sm:gap-1.5 sm:text-sm' : 'h-9 text-sm',
                             active ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg'
                         )}
                     >
@@ -332,7 +332,7 @@ export function ToastProvider({ children }) {
     return (
         <ToastCtx.Provider value={push}>
             {children}
-            <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-4 md:bottom-6" aria-live="polite">
+            <div className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-4" aria-live="polite">
                 {toasts.map((t) => (
                     <div
                         key={t.id}

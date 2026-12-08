@@ -129,7 +129,11 @@ describe('validación de valores por 100 g', () => {
     it('rechaza macros imposibles', () => {
         expect(validatePer100({ kcal: 500, protein: 60, carbs: 50, fat: 10 }).length).toBeGreaterThan(0);
         expect(validatePer100({ kcal: -1, protein: 1, carbs: 1, fat: 1 }).length).toBeGreaterThan(0);
-        expect(validatePer100({ kcal: 50, protein: 1, carbs: 2, fat: 0, fiber: 5 }).length).toBeGreaterThan(0);
+        expect(validatePer100({ kcal: 450, protein: 30, carbs: 10, fat: 30, fiber: 40 }).length).toBeGreaterThan(0);
+    });
+    it('acepta etiquetas europeas en las que la fibra supera a los hidratos (no se incluye en ellos)', () => {
+        // Semillas de chía según etiqueta UE: hidratos 8 g, fibra 34 g
+        expect(validatePer100({ kcal: 486, protein: 17, carbs: 8, fat: 31, fiber: 34 })).toEqual([]);
     });
     it('detecta kcal incoherentes con los macros', () => {
         expect(checkEnergyConsistency({ kcal: 400, protein: 10, carbs: 10, fat: 1 }).ok).toBe(false);

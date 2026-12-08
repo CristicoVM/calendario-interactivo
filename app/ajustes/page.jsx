@@ -11,6 +11,8 @@ import { useApp, useCommit } from '../../components/app-context.jsx';
 import { PageHeader } from '../../components/app-shell.jsx';
 import { ActivityFields, GoalFields, PersonalFields } from '../../components/profile-fields.jsx';
 import { TargetsSummary } from '../../components/targets-summary.jsx';
+import { AccountCard } from '../../components/account/account-card.jsx';
+import { useSyncStatus } from '../../lib/sync-client.js';
 import { Alert, Badge, Button, Card, Field, NumberInput, SectionTitle, Sheet, fmt, useConfirm, useToast } from '../../components/ui.jsx';
 
 export default function SettingsPage() {
@@ -22,6 +24,8 @@ export default function SettingsPage() {
     const [profileOpen, setProfileOpen] = useState(false);
     const [targetsOpen, setTargetsOpen] = useState(false);
     const fileRef = useRef(null);
+    const sync = useSyncStatus();
+    const cloudNote = sync.user ? ' El cambio también se aplicará en tu cuenta y en tus otros dispositivos.' : '';
     const targets = targetsOn(state, todayISO());
 
     const exportData = () => {
@@ -43,7 +47,7 @@ export default function SettingsPage() {
             const data = migrate(JSON.parse(await file.text()));
             const ok = await confirm({
                 title: 'Restaurar copia de seguridad',
-                message: `Se sustituirán tus datos actuales por los de la copia (${data.meals.length} alimentos, ${data.workouts.length} entrenamientos, ${data.weights.length} pesos).`,
+                message: `Se sustituirán tus datos actuales por los de la copia (${data.meals.length} alimentos, ${data.workouts.length} entrenamientos, ${data.weights.length} pesos).${cloudNote}`,
                 confirmLabel: 'Restaurar',
                 danger: true
             });
@@ -62,6 +66,8 @@ export default function SettingsPage() {
         <>
             <PageHeader title="Ajustes" hideSettings />
             <div className="grid gap-4">
+                <AccountCard />
+
                 <Card>
                     <SectionTitle action={<Button variant="secondary" size="sm" onClick={() => setProfileOpen(true)}>Editar</Button>}>Perfil</SectionTitle>
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -144,7 +150,8 @@ export default function SettingsPage() {
                 <Card>
                     <SectionTitle>Tus datos</SectionTitle>
                     <p className="mb-3 text-sm text-muted">
-                        Todo se guarda en este navegador ({plural(state.meals.length, 'alimento', 'alimentos')}, {plural(state.workouts.length, 'entrenamiento', 'entrenamientos')}, {plural(state.weights.length, 'registro de peso', 'registros de peso')}). Descarga copias de seguridad con regularidad: si borras los datos del navegador se perderán.
+                        {sync.user ? 'Tus datos se guardan en este dispositivo y en tu cuenta' : 'Todo se guarda en este navegador'} ({plural(state.meals.length, 'alimento', 'alimentos')}, {plural(state.workouts.length, 'entrenamiento', 'entrenamientos')}, {plural(state.weights.length, 'registro de peso', 'registros de peso')}).{' '}
+                        {sync.user ? 'Puedes descargar también una copia en un archivo.' : 'Descarga copias de seguridad con regularidad o crea una cuenta: si borras los datos del navegador se perderán.'}
                     </p>
                     <div className="grid gap-2 sm:grid-cols-2">
                         <Button variant="outline" onClick={exportData}>
@@ -157,7 +164,7 @@ export default function SettingsPage() {
                         <Button
                             variant="outline"
                             onClick={async () => {
-                                if (await confirm({ title: 'Cargar datos de ejemplo', message: 'Se sustituirán tus datos actuales por 5 semanas de datos de ejemplo. Descarga antes una copia si quieres conservarlos.', confirmLabel: 'Cargar ejemplo', danger: true })) {
+                                if (await confirm({ title: 'Cargar datos de ejemplo', message: `Se sustituirán tus datos actuales por 5 semanas de datos de ejemplo. Descarga antes una copia si quieres conservarlos.${cloudNote}`, confirmLabel: 'Cargar ejemplo', danger: true })) {
                                     replaceState(generateDemoState());
                                     toast('Datos de ejemplo cargados');
                                 }
@@ -168,7 +175,7 @@ export default function SettingsPage() {
                         <Button
                             variant="danger-ghost"
                             onClick={async () => {
-                                if (await confirm({ title: 'Borrar todos los datos', message: 'Se eliminarán tu perfil y todos tus registros de este dispositivo. Esta acción no se puede deshacer.', confirmLabel: 'Borrar todo', danger: true })) {
+                                if (await confirm({ title: 'Borrar todos los datos', message: sync.user ? 'Se eliminarán tu perfil y todos tus registros, en este dispositivo y en tu cuenta. Esta acción no se puede deshacer.' : 'Se eliminarán tu perfil y todos tus registros de este dispositivo. Esta acción no se puede deshacer.', confirmLabel: 'Borrar todo', danger: true })) {
                                     resetState();
                                 }
                             }}
@@ -260,7 +267,7 @@ function CustomTargetsSheet({ open, onClose, state }) {
     const kcal = nums.calories ?? calc?.calories ?? 0;
     const save = () => {
         const custom = Object.fromEntries(Object.entries(nums).filter(([, v]) => v != null && v > 0));
-        commit((s) => updateSettings(s, { customTargets: Object.keys(custom).length ? custom : null }), 'Objetivos guardados') && onClose();
+        commit((s) => updateSettings(s, { customTargets: Object.keys(custom).length ? custom : null, adaptive: null }), 'Objetivos guardados') && onClose();
     };
     return (
         <Sheet
@@ -269,7 +276,7 @@ function CustomTargetsSheet({ open, onClose, state }) {
             title="Objetivos personalizados"
             footer={
                 <div className="flex gap-2">
-                    <Button variant="outline" onClick={() => commit((s) => updateSettings(s, { customTargets: null }), 'Objetivos recalculados automáticamente') && onClose()}>
+                    <Button variant="outline" onClick={() => commit((s) => updateSettings(s, { customTargets: null, adaptive: null }), 'Objetivos recalculados automáticamente') && onClose()}>
                         Restablecer
                     </Button>
                     <Button className="flex-1" disabled={errs.length > 0} onClick={save}>

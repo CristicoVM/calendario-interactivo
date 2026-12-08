@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CalendarDays, Dumbbell, House, Settings, TrendingUp, Utensils } from 'lucide-react';
 import { useAppState } from '../lib/store.js';
+import { useSyncStatus } from '../lib/sync-client.js';
+import { SyncBadge } from './account/account-card.jsx';
 import { AppProvider } from './app-context.jsx';
 import { ConfirmProvider, ToastProvider, cx } from './ui.jsx';
 import { Onboarding } from './onboarding.jsx';
@@ -65,7 +67,7 @@ function Shell({ children }) {
                         )
                     )}
                 </nav>
-                <p className="px-3 text-xs text-muted">Tus datos se guardan solo en este dispositivo.</p>
+                <SidebarSyncNote />
             </aside>
 
             <div className="min-w-0 flex-1">
@@ -136,5 +138,18 @@ export function PageHeader({ title, subtitle, action, hideSettings = false }) {
                 )}
             </div>
         </header>
+    );
+}
+
+function SidebarSyncNote() {
+    const sync = useSyncStatus();
+    if (!sync.user) return <p className="px-3 text-xs text-muted">Tus datos se guardan en este dispositivo. Crea una cuenta en Ajustes para sincronizarlos.</p>;
+    return (
+        <div className="grid gap-1 px-3 text-xs text-muted">
+            <span className="truncate">{sync.user.email}</span>
+            <span>
+                <SyncBadge sync={sync} />
+            </span>
+        </div>
     );
 }

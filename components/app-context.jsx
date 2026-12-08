@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { isValidISODate, todayISO } from '../lib/dates.js';
 import { update } from '../lib/store.js';
+import { startSync } from '../lib/sync-client.js';
 import { ValidationError } from '../lib/state.js';
 import { useToast } from './ui.jsx';
 
@@ -12,6 +13,10 @@ const DATE_KEY = 'nutrifit-selected-date';
 export function AppProvider({ children }) {
     const [date, setDateState] = useState(() => todayISO());
     const [ai, setAi] = useState({ loading: true, configured: false, model: null });
+
+    useEffect(() => {
+        startSync();
+    }, []);
 
     useEffect(() => {
         const saved = sessionStorage.getItem(DATE_KEY);

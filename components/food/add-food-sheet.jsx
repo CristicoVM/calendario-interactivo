@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Clock, ImagePlus, MessageSquareText, PenLine, Search, Sparkles, Star, X } from 'lucide-react';
+import { Camera, Clock, ImagePlus, MessageSquareText, PenLine, ScanBarcode, Search, Sparkles, Star, X } from 'lucide-react';
 import { FOODS, searchFoods } from '../../lib/foods-db.js';
 import { checkEnergyConsistency, mealTypeLabel, suggestMealType, validatePer100 } from '../../lib/nutrition.js';
 import { addMeals, deleteMeal, newId, recentFoods, saveCustomFood } from '../../lib/state.js';
@@ -12,9 +12,11 @@ import { Alert, Button, Field, NumberInput, Segmented, Sheet, cx, fmt } from '..
 import { QuantityPanel } from './quantity-panel.jsx';
 import { AIReview } from './ai-review.jsx';
 import { MealTypePicker, NutrientGrid } from './shared.jsx';
+import { BarcodeTab } from './barcode-tab.jsx';
 
 const TABS = [
     { value: 'search', label: 'Buscar', icon: <Search className="h-4 w-4" aria-hidden /> },
+    { value: 'barcode', label: 'Código', icon: <ScanBarcode className="h-4 w-4" aria-hidden /> },
     { value: 'photo', label: 'Foto', icon: <Camera className="h-4 w-4" aria-hidden /> },
     { value: 'describe', label: 'Describir', icon: <MessageSquareText className="h-4 w-4" aria-hidden /> },
     { value: 'manual', label: 'Manual', icon: <PenLine className="h-4 w-4" aria-hidden /> }
@@ -26,10 +28,12 @@ export function AddFoodSheet({ open, onClose, date, defaultMealType, initialTab 
     const [tab, setTab] = useState(initialTab);
     const [mealType, setMealType] = useState(defaultMealType ?? suggestMealType());
     const [wasOpen, setWasOpen] = useState(false);
+    const [manualPrefill, setManualPrefill] = useState(null);
     // Sincroniza pestaña y comida al abrir (durante el render, para no montar antes la pestaña equivocada)
     if (open !== wasOpen) {
         setWasOpen(open);
         if (open) {
+            setManualPrefill(null);
             setTab(initialTab ?? 'search');
             setMealType(defaultMealType ?? suggestMealType());
         }
@@ -52,11 +56,23 @@ export function AddFoodSheet({ open, onClose, date, defaultMealType, initialTab 
 
     return (
         <Sheet open={open} onClose={onClose} title="Añadir alimento" size="lg">
-            <Segmented label="Método" options={TABS} value={tab} onChange={setTab} className="mb-4" />
+            <Segmented label="Método" options={TABS} value={tab} onChange={setTab} className="mb-4" size="tabs" />
             {tab === 'search' && <SearchTab state={state} mealType={mealType} onMealType={setMealType} onSave={save} />}
+            {tab === 'barcode' && (
+                <BarcodeTab
+                    state={state}
+                    mealType={mealType}
+                    onMealType={setMealType}
+                    onSave={save}
+                    onManual={(prefill) => {
+                        setManualPrefill({ ...prefill, key: Date.now() });
+                        setTab('manual');
+                    }}
+                />
+            )}
             {tab === 'photo' && <AITab mode="photo" state={state} mealType={mealType} onMealType={setMealType} onSave={save} />}
             {tab === 'describe' && <AITab mode="describe" state={state} mealType={mealType} onMealType={setMealType} onSave={save} />}
-            {tab === 'manual' && <ManualTab mealType={mealType} onMealType={setMealType} onSave={save} />}
+            {tab === 'manual' && <ManualTab key={manualPrefill?.key ?? 'empty'} prefill={manualPrefill} mealType={mealType} onMealType={setMealType} onSave={save} />}
         </Sheet>
     );
 }
@@ -313,9 +329,16 @@ function AITab({ mode, state, mealType, onMealType, onSave }) {
 
 const EMPTY = { name: '', grams: '100', kcal: '', protein: '', carbs: '', fat: '', fiber: '' };
 
-function ManualTab({ mealType, onMealType, onSave }) {
-    const [f, setF] = useState(EMPTY);
-    const [saveAsCustom, setSaveAsCustom] = useState(false);
+function fromPrefill(prefill) {
+    if (!prefill) return EMPTY;
+    const v = (k) => (prefill.per100 && !prefill.missing?.includes(k) && prefill.per100[k] != null ? String(prefill.per100[k]) : '');
+    return { ...EMPTY, name: prefill.name ?? '', kcal: v('kcal'), protein: v('protein'), carbs: v('carbs'), fat: v('fat'), fiber: v('fiber') };
+}
+
+function ManualTab({ mealType, onMealType, onSave, prefill }) {
+    const [f, setF] = useState(() => fromPrefill(prefill));
+    const barcode = prefill?.barcode ?? null;
+    const [saveAsCustom, setSaveAsCustom] = useState(Boolean(barcode));
     const [servingName, setServingName] = useState('');
     const [touched, setTouched] = useState(false);
     const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
@@ -328,12 +351,22 @@ function ManualTab({ mealType, onMealType, onSave }) {
         e.preventDefault();
         setTouched(true);
         if (errors.length) return;
-        const entry = { name: f.name.trim(), grams: Number(f.grams), per100: numeric, source: 'manual' };
-        onSave([entry], saveAsCustom ? (s) => saveCustomFood(s, { name: entry.name, per100: numeric, serving: { name: servingName || 'porción', grams: Number(f.grams) } }) : undefined);
+        const entry = { name: f.name.trim(), grams: Number(f.grams), per100: numeric, source: barcode ? 'barcode' : 'manual', foodId: barcode ? `barcode-${barcode}` : null };
+        onSave(
+            [entry],
+            saveAsCustom
+                ? (s) => saveCustomFood(s, { name: entry.name, per100: numeric, serving: { name: servingName || 'porción', grams: Number(f.grams) }, barcode, brand: prefill?.brand })
+                : undefined
+        );
     };
 
     return (
         <form className="grid gap-4" onSubmit={submit} noValidate>
+            {barcode && (
+                <Alert tone="info" title={`Producto ${barcode}`}>
+                    Copia los valores «por 100 g» de la tabla nutricional del envase.
+                </Alert>
+            )}
             <Field label="Nombre" id="m-name">
                 <input id="m-name" className="input" value={f.name} onChange={(e) => set('name')(e.target.value)} maxLength={80} data-autofocus placeholder="p. ej. Bocadillo de atún" />
             </Field>
@@ -365,7 +398,7 @@ function ManualTab({ mealType, onMealType, onSave }) {
             <NutrientGrid per100={numeric} grams={Number(f.grams) || 0} />
             <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" className="h-5 w-5 accent-[var(--primary)]" checked={saveAsCustom} onChange={(e) => setSaveAsCustom(e.target.checked)} />
-                Guardar en «Mis alimentos» para reutilizarlo
+                {barcode ? 'Guardar el producto para escanearlo la próxima vez' : 'Guardar en «Mis alimentos» para reutilizarlo'}
             </label>
             {saveAsCustom && (
                 <Field label="Nombre de la porción (opcional)" id="m-serving" hint={`La porción será de ${fmt(Number(f.grams) || 0)} g.`}>

@@ -9,6 +9,7 @@ import { useCommit } from '../app-context.jsx';
 import { LineChart } from '../charts.jsx';
 import { WeightSheet } from '../weight-sheet.jsx';
 import { Badge, Button, Card, EmptyState, Segmented, SectionTitle, fmt, useConfirm } from '../ui.jsx';
+import { AdaptiveCard } from './adaptive-card.jsx';
 
 export function WeightTab({ state }) {
     const commit = useCommit();
@@ -63,6 +64,8 @@ export function WeightTab({ state }) {
                     </p>
                 )}
             </Card>
+
+            <AdaptiveCard state={state} />
 
             <Card>
                 <SectionTitle

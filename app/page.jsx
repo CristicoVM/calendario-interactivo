@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Camera, ChevronRight, Dumbbell, Scale, Search } from 'lucide-react';
+import { Camera, ChevronRight, Dumbbell, Scale, ScanBarcode, Search } from 'lucide-react';
 import { useAppState } from '../lib/store.js';
 import { MEAL_TYPES, sumEntries } from '../lib/nutrition.js';
 import { addDays, formatLong, todayISO } from '../lib/dates.js';
@@ -15,6 +15,8 @@ import { WorkoutSheet } from '../components/workout/workout-sheet.jsx';
 import { WorkoutCard } from '../components/workout/workout-card.jsx';
 import { WeightSheet } from '../components/weight-sheet.jsx';
 import { Card, SectionTitle, fmt, Button } from '../components/ui.jsx';
+import { CloseDayCard } from '../components/close-day-card.jsx';
+import { AdaptiveNudge } from '../components/progress/adaptive-card.jsx';
 
 export default function TodayPage() {
     const state = useAppState();
@@ -27,8 +29,9 @@ export default function TodayPage() {
     const recentWeight = state.weights.some((w) => w.date > addDays(todayISO(), -7));
 
     const actions = [
-        { label: 'Foto de comida', icon: Camera, onClick: () => setFood({ tab: 'photo' }) },
-        { label: 'Buscar alimento', icon: Search, onClick: () => setFood({ tab: 'search' }) },
+        { label: 'Foto', more: ' de comida', icon: Camera, onClick: () => setFood({ tab: 'photo' }) },
+        { label: 'Escanear', more: ' código de barras', icon: ScanBarcode, onClick: () => setFood({ tab: 'barcode' }) },
+        { label: 'Buscar', more: ' alimento', icon: Search, onClick: () => setFood({ tab: 'search' }) },
         { label: 'Entreno', icon: Dumbbell, onClick: () => setWorkout({}) },
         { label: 'Peso', icon: Scale, onClick: () => setWeightOpen(true) }
     ];
@@ -40,16 +43,21 @@ export default function TodayPage() {
             <div className="grid gap-4">
                 <DaySummary state={state} date={date} />
 
-                <div className="grid grid-cols-4 gap-2">
-                    {actions.map(({ label, icon: Icon, onClick }) => (
-                        <button key={label} type="button" onClick={onClick} className="card flex flex-col items-center gap-1.5 px-1 py-3 text-center text-xs font-medium hover:bg-surface-2">
+                <div className="grid grid-cols-5 gap-2">
+                    {actions.map(({ label, more, icon: Icon, onClick }) => (
+                        <button key={label} type="button" onClick={onClick} className="card flex flex-col items-center gap-1.5 px-0.5 py-3 text-center text-xs font-medium hover:bg-surface-2">
                             <span className="grid h-10 w-10 place-items-center rounded-full bg-primary-soft text-primary">
                                 <Icon className="h-5 w-5" aria-hidden />
                             </span>
-                            {label}
+                            <span>
+                                {label}
+                                {more && <span className="sr-only">{more}</span>}
+                            </span>
                         </button>
                     ))}
                 </div>
+
+                <AdaptiveNudge state={state} />
 
                 {!recentWeight && (
                     <Card className="flex items-center justify-between gap-3">
@@ -91,6 +99,8 @@ export default function TodayPage() {
                         })}
                     </ul>
                 </Card>
+
+                <CloseDayCard state={state} date={date} />
 
                 <Card>
                     <SectionTitle

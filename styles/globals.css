@@ -132,3 +132,23 @@
         animation: none;
     }
 }
+
+@keyframes scan-line {
+    0%,
+    100% {
+        transform: translateY(-18px);
+        opacity: 0.6;
+    }
+    50% {
+        transform: translateY(18px);
+        opacity: 1;
+    }
+}
+.scan-line {
+    animation: scan-line 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    .scan-line {
+        animation: none;
+    }
+}
