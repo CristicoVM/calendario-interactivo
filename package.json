@@ -1,28 +1,30 @@
 {
-    "name": "next-netlify-platform-starter",
+    "name": "nutrifit",
     "version": "0.1.0",
     "private": true,
     "scripts": {
         "dev": "next dev",
         "build": "next build",
         "start": "next start",
-        "lint": "next lint"
+        "lint": "next lint",
+        "test": "vitest run",
+        "test:e2e": "playwright test"
     },
     "dependencies": {
-        "@netlify/blobs": "^8.2.0",
-        "blobshape": "^1.0.0",
-        "bright": "^0.8.5",
-        "markdown-to-jsx": "^7.4.5",
+        "@anthropic-ai/sdk": "^1.18.0",
+        "lucide-react": "^1.88.0",
         "next": "15.3.5",
         "react": "18.3.1",
         "react-dom": "18.3.1",
-        "unique-names-generator": "^4.7.1"
+        "zod": "^4.6.7"
     },
     "devDependencies": {
+        "@playwright/test": "^1.63.0",
         "@tailwindcss/postcss": "^4.0.15",
         "eslint": "8.57.1",
         "eslint-config-next": "15.3.5",
         "postcss": "^8.4.36",
-        "tailwindcss": "^4.0.15"
+        "tailwindcss": "^4.0.15",
+        "vitest": "^5.1.2"
     }
 }
