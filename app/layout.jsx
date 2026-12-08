@@ -1,28 +1,29 @@
 import '../styles/globals.css';
-import { Footer } from '../components/footer';
-import { Header } from '../components/header';
+import { AppShell } from '../components/app-shell.jsx';
 
 export const metadata = {
-    title: {
-        template: '%s | Netlify',
-        default: 'Netlify Starter'
-    }
+    title: { template: '%s · NutriFit', default: 'NutriFit · Nutrición y entrenamiento' },
+    description: 'Registra tus comidas con reconocimiento por foto, tus entrenamientos y tu progreso.',
+    manifest: '/manifest.webmanifest',
+    icons: { icon: '/favicon.svg', apple: '/icon-192.png' },
+    appleWebApp: { capable: true, title: 'NutriFit', statusBarStyle: 'default' }
+};
+
+export const viewport = {
+    width: 'device-width',
+    initialScale: 1,
+    viewportFit: 'cover',
+    themeColor: [
+        { media: '(prefers-color-scheme: light)', color: '#f5f7f6' },
+        { media: '(prefers-color-scheme: dark)', color: '#0d1311' }
+    ]
 };
 
 export default function RootLayout({ children }) {
     return (
-        <html lang="en">
-            <head>
-                <link rel="icon" href="/favicon.svg" sizes="any" />
-            </head>
-            <body className="antialiased text-white bg-blue-900">
-                <div className="flex flex-col min-h-screen px-6 bg-noise sm:px-12">
-                    <div className="flex flex-col w-full max-w-5xl mx-auto grow">
-                        <Header />
-                        <main className="grow">{children}</main>
-                        <Footer />
-                    </div>
-                </div>
+        <html lang="es">
+            <body>
+                <AppShell>{children}</AppShell>
             </body>
         </html>
     );

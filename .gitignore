@@ -38,3 +38,10 @@ yarn-error.log*
 
 # Local Netlify folder
 .netlify
+
+# tests
+/test-results/
+/playwright-report/
+/.data/
+/.e2e-data/
+/tests/e2e/.generated/
