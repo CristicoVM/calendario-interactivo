@@ -74,6 +74,21 @@ Para comprobar que la clave se detecta, abre `GET /api/ai/status`; debe devolver
 
 En un servidor propio (`npm start`) se usan archivos en `DATA_DIR` (por defecto `.data/`): haz copias de esa carpeta.
 
+### Entrar con Google, Microsoft, GitHub o Facebook
+
+Cada botón «Continuar con …» aparece solo si su proveedor tiene las dos variables de entorno. Al registrar la app en el proveedor, la **URL de redirección autorizada** es siempre `https://<tu-dominio>/api/auth/oauth/<proveedor>/callback`.
+
+| Proveedor | Dónde se crea | Variables |
+| --- | --- | --- |
+| Google (Gmail) | [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → Credenciales → ID de cliente de OAuth → *Aplicación web* | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| Microsoft (Outlook, Hotmail) | [Azure portal](https://portal.azure.com) → Registros de aplicaciones → *Solo cuentas personales de Microsoft* | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` |
+| GitHub | GitHub → Settings → Developer settings → OAuth Apps | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
+| Facebook | [Meta for Developers](https://developers.facebook.com/apps) → Crear app → Inicio de sesión con Facebook | `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` |
+
+- La URL pública se toma de `PUBLIC_URL` o, en Netlify, de `URL` (el dominio principal del sitio).
+- Si el email de la cuenta externa coincide con una cuenta existente y el proveedor lo da por verificado, se vinculan; si no, se crea una cuenta nueva sin contraseña (se puede añadir una después en Ajustes).
+- `GET /api/auth/me` lista los proveedores activos en `accounts.providers`.
+
 ### Escáner de códigos de barras
 
 No necesita configuración: usa la API pública de Open Food Facts desde el servidor. La cámara solo funciona en HTTPS (o en `localhost`).

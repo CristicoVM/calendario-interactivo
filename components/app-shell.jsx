@@ -9,6 +9,7 @@ import { SyncBadge } from './account/account-card.jsx';
 import { AppProvider } from './app-context.jsx';
 import { ConfirmProvider, ToastProvider, cx } from './ui.jsx';
 import { Onboarding } from './onboarding.jsx';
+import { OAuthReturnNotice } from './account/social-buttons.jsx';
 
 const NAV = [
     { href: '/', label: 'Hoy', icon: House },
@@ -114,6 +115,7 @@ export function AppShell({ children }) {
                     <div id="app-root">
                         <Shell>{children}</Shell>
                     </div>
+                    <OAuthReturnNotice />
                 </AppProvider>
             </ConfirmProvider>
         </ToastProvider>

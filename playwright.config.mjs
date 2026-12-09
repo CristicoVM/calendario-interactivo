@@ -35,6 +35,12 @@ export default defineConfig({
                 ANTHROPIC_API_KEY: '',
                 ANTHROPIC_AUTH_TOKEN: '',
                 OFF_BASE_URL: 'http://localhost:3101',
+                // Inicio de sesión con Google/GitHub contra un proveedor falso
+                OAUTH_MOCK_URL: 'http://localhost:3101/oauth',
+                GOOGLE_CLIENT_ID: 'test-google',
+                GOOGLE_CLIENT_SECRET: 'test-secret',
+                GITHUB_CLIENT_ID: 'test-github',
+                GITHUB_CLIENT_SECRET: 'test-secret',
                 // Cuentas con almacenamiento en archivos (cada prueba usa emails únicos)
                 STORAGE_DRIVER: 'file',
                 DATA_DIR: '.e2e-data',

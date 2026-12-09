@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import { login, register } from '../../lib/sync-client.js';
+import { login, register, useSyncStatus } from '../../lib/sync-client.js';
 import { getState } from '../../lib/store.js';
 import { Alert, Button, Field, Segmented, Sheet } from '../ui.jsx';
+import { SocialButtons } from './social-buttons.jsx';
 
 /** Iniciar sesión o crear cuenta. `onDone(user, mode)` se llama tras la primera sincronización. */
 export function AccountSheet({ open, onClose, initialMode = 'login', onDone }) {
@@ -15,6 +16,8 @@ export function AccountSheet({ open, onClose, initialMode = 'login', onDone }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
     const [wasOpen, setWasOpen] = useState(false);
+    // Con botones de Google/… arriba, no se abre el teclado automáticamente.
+    const hasProviders = Boolean(useSyncStatus().accounts?.providers?.length);
     if (open && !wasOpen) {
         setWasOpen(true);
         setMode(initialMode);
@@ -58,6 +61,7 @@ export function AccountSheet({ open, onClose, initialMode = 'login', onDone }) {
                         { value: 'register', label: 'Soy nuevo' }
                     ]}
                 />
+                <SocialButtons />
                 <Field label="Email" id="acc-email">
                     <input
                         id="acc-email"
@@ -68,7 +72,7 @@ export function AccountSheet({ open, onClose, initialMode = 'login', onDone }) {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         required
-                        data-autofocus
+                        data-autofocus={hasProviders ? undefined : true}
                     />
                 </Field>
                 <Field label="Contraseña" id="acc-password" hint={mode === 'register' ? 'Mínimo 8 caracteres.' : null}>
