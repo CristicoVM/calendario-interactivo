@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { ANIMATIONS } from '../../lib/avatar/animations.js';
+import { BODY_META } from '../../lib/avatar/body-meta.js';
+import { parseBody } from '../../lib/avatar/body-format.js';
 import { MUSCLE_KEYS } from '../../lib/avatar/figure.js';
 import { JOINTS, expandPose, poseAt, repProgress } from '../../lib/avatar/pose.js';
 import { GUIDE, getGuide, prescription, variantsOf } from '../../lib/exercise-guide.js';
@@ -50,6 +53,38 @@ describe('biblioteca de ejercicios', () => {
         const p = prescription(getGuide('sentadilla'), 'gain');
         expect(p.sets).toBeGreaterThanOrEqual(3);
         expect(p.reps).toBeTruthy();
+    });
+});
+
+describe('cuerpo 3D', () => {
+    const buf = readFileSync(new URL('../../public/avatar/body.bin', import.meta.url));
+    const body = parseBody(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+
+    it('la malla se decodifica con datos coherentes', () => {
+        expect(body.count).toBeGreaterThan(5000);
+        expect(body.index.length % 3).toBe(0);
+        expect(Math.max(...body.index)).toBeLessThan(body.count);
+        expect(Math.max(...body.skinIndex)).toBeLessThan(BODY_META.joints.length);
+        for (let i = 0; i < body.count; i += 97) {
+            const w = body.skinWeight[i * 4] + body.skinWeight[i * 4 + 1] + body.skinWeight[i * 4 + 2] + body.skinWeight[i * 4 + 3];
+            expect(w).toBeCloseTo(1, 2);
+            expect(body.muscle[i * 4]).toBeLessThan(MUSCLE_KEYS.length);
+        }
+        expect(body.fist.some((v) => v !== 0)).toBe(true);
+    });
+
+    it('cada músculo tiene zona pintada y el cuerpo mide ≈1,8 m', () => {
+        const painted = new Set();
+        for (let i = 0; i < body.count; i++) if (body.muscle[i * 4 + 1] > 128) painted.add(body.muscle[i * 4]);
+        expect(painted.size).toBe(MUSCLE_KEYS.length);
+        let top = 0;
+        for (let i = 1; i < body.position.length; i += 3) top = Math.max(top, body.position[i]);
+        expect(top).toBeGreaterThan(1.7);
+        expect(top).toBeLessThan(1.9);
+    });
+
+    it('las animaciones sólo usan articulaciones del esqueleto', () => {
+        for (const anim of Object.values(ANIMATIONS)) for (const j of Object.keys(poseAt(anim, 0).j)) expect(BODY_META.joints).toContain(j);
     });
 });
 

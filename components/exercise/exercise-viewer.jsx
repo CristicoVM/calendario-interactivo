@@ -21,6 +21,7 @@ export function ExerciseViewer({ animKey, primary = [], secondary = [], classNam
     const stageRef = useRef(null);
     const [failed, setFailed] = useState(false);
     const [ready, setReady] = useState(false);
+    const [bodyReady, setBodyReady] = useState(false);
     const [playing, setPlaying] = useState(true);
     const [slow, setSlow] = useState(false);
     const [spin, setSpin] = useState(false);
@@ -33,8 +34,9 @@ export function ExerciseViewer({ animKey, primary = [], secondary = [], classNam
             try {
                 const { createStage } = await import('../../lib/avatar/stage.js');
                 if (cancelled || !canvasRef.current) return;
-                stage = createStage(canvasRef.current);
+                stage = createStage(canvasRef.current, { onError: () => !cancelled && setFailed(true) });
                 stageRef.current = stage;
+                stage.ready.then(() => !cancelled && setBodyReady(true));
                 if (typeof window !== 'undefined') window.__exerciseStage = stage;
                 setReady(true);
             } catch {
@@ -71,7 +73,7 @@ export function ExerciseViewer({ animKey, primary = [], secondary = [], classNam
     if (failed) {
         return (
             <div className={cx('grid aspect-[4/3] place-items-center rounded-2xl bg-surface-2 p-4 text-center text-sm text-muted', className)}>
-                Tu navegador no puede mostrar la animación 3D. Sigue los pasos escritos de abajo.
+                No se pudo mostrar la animación 3D (navegador sin 3D o sin conexión). Sigue los pasos escritos de abajo.
             </div>
         );
     }
@@ -84,17 +86,21 @@ export function ExerciseViewer({ animKey, primary = [], secondary = [], classNam
                 aria-label="Animación 3D del ejercicio. Arrastra para girar la figura."
                 role="img"
             />
-            {!ready && <div className="absolute inset-0 grid place-items-center text-sm text-muted">Cargando animación…</div>}
+            {!bodyReady && (
+                <div className="absolute inset-0 grid place-items-center text-sm text-muted" role="status">
+                    Cargando modelo 3D…
+                </div>
+            )}
             <p className="pointer-events-none absolute left-3 top-2.5 flex items-center gap-1.5 text-[11px] font-medium text-muted">
                 <Rotate3d className="h-3.5 w-3.5" aria-hidden /> Arrastra para girar 360°
             </p>
             <div className="pointer-events-none absolute right-3 top-2.5 flex flex-col items-end gap-1 text-[11px] font-medium text-muted">
                 <span className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#e0442f]" aria-hidden /> Principal
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#dc3a22]" aria-hidden /> Principal
                 </span>
                 {secondary.length > 0 && (
                     <span className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#f2a08c]" aria-hidden /> Secundario
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#f0a08a]" aria-hidden /> Secundario
                     </span>
                 )}
             </div>

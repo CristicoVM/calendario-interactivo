@@ -112,7 +112,8 @@ lib/nutrition.js     Fórmulas nutricionales (BMR, TDEE, objetivos, Atwater, ten
 lib/training.js      Ejercicios, MET, 1RM, volumen y análisis por reglas
 lib/exercise-guide.js  Fichas de técnica: variantes, colocación, pasos, consejos, errores y prescripción
 lib/recommend.js     Entreno recomendado (volumen semanal, recuperación y material)
-lib/avatar/          Avatar 3D con three.js: figura, poses por articulación, animaciones y escena
+lib/avatar/          Avatar 3D con three.js: cuerpo con esqueleto, poses por articulación, animaciones y escena
+public/avatar/body.bin  Malla del cuerpo (generada con scripts/avatar/bake.py)
 lib/foods-db.js      Base de alimentos y búsqueda
 lib/state.js         Estado y transformaciones puras con validación
 lib/store.js         Persistencia en localStorage (sincronizada entre pestañas)
@@ -144,5 +145,13 @@ tests/unit, tests/e2e
 - Los productos de Open Food Facts los aporta la comunidad y pueden tener errores; la app avisa cuando los valores no cuadran.
 - Los límites de peticiones (IA, inicio de sesión, registros) se guardan en memoria, por instancia del servidor. Con varias instancias o funciones serverless son orientativos.
 - Las estimaciones nutricionales de la IA a partir de fotos son aproximadas y conviene revisarlas.
-- El avatar 3D es un maniquí esquemático: muestra la trayectoria y los músculos implicados, no sustituye a un entrenador.
+- El avatar 3D muestra la trayectoria y los músculos implicados de forma aproximada; no sustituye a un entrenador.
 - La app no sustituye el consejo médico ni el de un dietista.
+
+## Créditos
+
+El cuerpo del avatar 3D se genera a partir de la malla base, el esqueleto, los pesos y los
+modificadores de [MakeHuman](https://github.com/makehumancommunity/makehuman), publicados
+como **CC0** (dominio público). Para regenerarlo: `python3 scripts/avatar/bake.py` (requiere
+numpy; descarga los archivos originales en `.cache/makehuman`). Ahí también se definen la
+pose de reposo, las zonas de cada músculo, el pantalón y el pelo (`scripts/avatar/regions.py`).
