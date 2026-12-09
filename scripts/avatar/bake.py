@@ -48,6 +48,26 @@ TARGETS = [
     ('proportions.target', 1.0),
 ]
 
+# Musculatura extra sólo en el cuerpo (la cara no cambia): (archivo, peso, ¿por lados l-/r-?)
+BODY_TARGETS = [
+    ('torso/torso-muscle-pectoral-incr', 1.4, False),
+    ('torso/torso-muscle-dorsi-incr', 1.3, False),
+    ('torso/torso-vshape-incr', 0.7, False),
+    ('stomach/stomach-tone-incr', 1.5, False),
+    ('armslegs/{s}-upperarm-shoulder-muscle-incr', 1.5, True),
+    ('armslegs/{s}-upperarm-muscle-incr', 1.4, True),
+    ('armslegs/{s}-lowerarm-muscle-incr', 1.1, True),
+    ('armslegs/{s}-upperleg-muscle-incr', 1.4, True),
+    ('armslegs/{s}-lowerleg-muscle-incr', 1.3, True),
+    ('measure/measure-shoulder-dist-incr', 0.35, False),
+    ('measure/measure-neck-circ-incr', 0.6, False),
+    ('measure/measure-calf-circ-incr', 0.4, False),
+]
+for _t, _w, _sided in BODY_TARGETS:
+    for _s in (('l', 'r') if _sided else ('',)):
+        _name = _t.format(s=_s)
+        SRC[_name.replace('/', '__') + '.target'] = f'data/targets/{_name}.target'
+
 PELVIS_Y = 0.97  # altura de la pelvis de la figura (m)
 ARM_REST_ABDUCTION = 7  # grados: los brazos no atraviesan la cadera en reposo
 
@@ -93,15 +113,16 @@ def load_obj():
     return np.array(verts), groups
 
 
-def apply_targets(V):
+def apply_targets(V, targets=None, mask=None):
     V = V.copy()
-    for name, w in TARGETS:
+    for name, w in (targets or TARGETS):
         with open(os.path.join(CACHE, name)) as f:
             for line in f:
                 if line.startswith('#') or not line.strip():
                     continue
                 i, x, y, z = line.split()
-                V[int(i)] += w * np.array([float(x), float(y), float(z)])
+                k = 1.0 if mask is None else mask[int(i)]
+                V[int(i)] += w * k * np.array([float(x), float(y), float(z)])
     return V
 
 
@@ -186,6 +207,24 @@ def main():
     V = apply_targets(V0)
     sk = json.load(open(os.path.join(CACHE, 'default.mhskel')))
     W = json.load(open(os.path.join(CACHE, 'default_weights.mhw')))['weights']
+    # Máscara de la cara: peso de la cabeza y sus huesos faciales (la musculatura extra no la toca)
+    def under_head(b):
+        while b:
+            if b == 'head':
+                return True
+            b = sk['bones'][b]['parent']
+        return False
+    head_w = np.zeros(len(V))
+    for b, lst in W.items():
+        if under_head(b):
+            for i, w in lst:
+                head_w[i] += w
+    body_mask = 1 - np.clip(head_w * 1.6, 0, 1)
+    extra = []
+    for t, w, sided in BODY_TARGETS:
+        for side in (('l', 'r') if sided else ('',)):
+            extra.append((t.format(s=side).replace('/', '__') + '.target', w))
+    V = apply_targets(V, extra, body_mask)
     rig = Rig(V, sk, W)
 
     def finger_tip(side):
@@ -353,6 +392,7 @@ def main():
         c = pts.mean(0)
         eyes[side] = (c, float(np.linalg.norm(pts - c, axis=1).mean()))
 
+    pos = load_regions().sculpt(pos, tris, dominant, JOINTS)
     paint, muscle_slots = paint_regions(pos, dominant, absj, jindex, tris)
 
     # Punto de agarre (en coordenadas locales de la muñeca, que en reposo no está girada)
@@ -373,12 +413,16 @@ def main():
 
 
 # ——— Regiones: músculos, pantalón y pelo ———
-def paint_regions(pos, dominant, J, jindex, tris):
+def load_regions():
     import importlib.util
     spec = importlib.util.spec_from_file_location('regions', os.path.join(os.path.dirname(__file__), 'regions.py'))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.paint(pos, dominant, J, jindex, MUSCLES, JOINTS, tris)
+    return mod
+
+
+def paint_regions(pos, dominant, J, jindex, tris):
+    return load_regions().paint(pos, dominant, J, jindex, MUSCLES, JOINTS, tris)
 
 
 def write_outputs(pos, tris, fist_delta, skin_i, skin_w, muscle_slots, paint, absj, eyes, extra):
