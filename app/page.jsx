@@ -113,7 +113,7 @@ export default function TodayPage() {
                         Entrenamiento
                     </SectionTitle>
                     {workouts.length ? (
-                        <div className="grid gap-2">
+                        <div className="grid grid-cols-1 gap-2">
                             {workouts.map((w) => (
                                 <WorkoutCard key={w.id} w={w} onOpen={() => setWorkout({ edit: w })} />
                             ))}

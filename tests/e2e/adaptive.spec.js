@@ -54,7 +54,7 @@ test('Cierra tu día sugiere alimentos que encajan y los añade con un toque', a
     await expect(page.getByText('Deshacer').last()).toBeVisible();
     const after = num(await page.getByTestId('kcal-consumed').innerText());
     expect(after).toBeGreaterThan(before);
-    const name = label.replace(/^Añadir /, '').replace(/ a [a-zá-ú ]+$/i, '');
+    const name = label.replace(/^Añadir /, '').replace(/ a (desayuno|almuerzo|cena|snacks)$/i, '');
     expect((await storedState(page)).meals.some((m) => m.name === name)).toBe(true);
 });
 
