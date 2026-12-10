@@ -31,6 +31,13 @@ Además:
   - tabla oculta para lectores de pantalla en cada gráfica;
   - estados indicados siempre con icono o texto, no solo con color.
 
+### Novedades
+
+- **Plan nutricional con IA** (Comidas): cuestionario de tipo de dieta, proteínas animales y vegetales, verduras, carbohidratos, grasas, comidas al día, tiempo y presupuesto; la IA devuelve un plan con 2 opciones por comida, macros, lista de la compra y consejos. Cada opción se añade al diario con un toque.
+- **Elegir músculos en el cuerpo** (Entrenos → Entreno recomendado → «Elegir músculos»): la rutina se arma solo con los músculos marcados.
+- **Cardio recomendado**: sesiones de cinta por nivel y objetivo con velocidad e inclinación (gasto con las ecuaciones metabólicas del ACSM), o contador de pasos con el acelerómetro del móvil si no hay cinta.
+- **Recordatorios de agua** (campana en la tarjeta de agua): cada cuánto, cuántos ml y en qué horario. Funcionan mientras la app está abierta o en segundo plano reciente; en iPhone requieren añadir la app a la pantalla de inicio.
+
 ## Puesta en marcha
 
 Requisitos: Node.js 20 o superior.

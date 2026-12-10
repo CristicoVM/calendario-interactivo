@@ -100,7 +100,7 @@ export function WorkoutSheet({ open, onClose, state, date, initial }) {
     const updateEx = (i, patch) => set({ exercises: form.exercises.map((e, j) => (j === i ? { ...e, ...patch } : e)) });
     const updateSet = (i, k, patch) => updateEx(i, { sets: form.exercises[i].sets.map((s, j) => (j === k ? { ...s, ...patch } : s)) });
 
-    const title = editing ? 'Editar entrenamiento' : initial?.template ? 'Repetir entrenamiento' : 'Nuevo entrenamiento';
+    const title = editing ? 'Editar entrenamiento' : initial?.template && !initial.planned ? 'Repetir entrenamiento' : 'Nuevo entrenamiento';
 
     return (
         <Sheet

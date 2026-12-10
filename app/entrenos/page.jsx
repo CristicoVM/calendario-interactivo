@@ -14,6 +14,7 @@ import { WorkoutSheet } from '../../components/workout/workout-sheet.jsx';
 import { WorkoutCard } from '../../components/workout/workout-card.jsx';
 import { Button, Card, EmptyState, SectionTitle, fmt } from '../../components/ui.jsx';
 import { RecommendCard } from '../../components/workout/recommend-card.jsx';
+import { CardioCard } from '../../components/workout/cardio-card.jsx';
 import { ExerciseGuideSheet } from '../../components/exercise/exercise-guide.jsx';
 
 export default function WorkoutsPage() {
@@ -57,6 +58,7 @@ export default function WorkoutsPage() {
             </Card>
 
             <RecommendCard state={state} today={today} onStart={(w) => setSheet({ template: w, planned: true })} onGuide={setGuideId} />
+            <CardioCard state={state} onStart={(w) => setSheet({ template: w, planned: true })} />
 
             <DateNav />
             <section className="mb-6" aria-label="Entrenamientos del día">

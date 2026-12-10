@@ -11,6 +11,7 @@ import { DateNav } from '../../components/date-nav.jsx';
 import { useDayData } from '../../components/day-summary.jsx';
 import { MealDiary } from '../../components/food/meal-diary.jsx';
 import { AddFoodSheet } from '../../components/food/add-food-sheet.jsx';
+import { DietPlanCard } from '../../components/food/diet-plan.jsx';
 import { NutrientLine } from '../../components/food/shared.jsx';
 import { Button, Card, ProgressBar, fmt } from '../../components/ui.jsx';
 
@@ -43,6 +44,9 @@ export default function MealsPage() {
                 </Button>
             )}
             <MealDiary state={state} date={date} onAdd={(mealType, tab) => setAdd({ mealType, tab })} />
+            <div className="mt-4">
+                <DietPlanCard state={state} date={date} />
+            </div>
             <AddFoodSheet open={Boolean(add)} onClose={() => setAdd(null)} date={date} defaultMealType={add?.mealType} initialTab={add?.tab} />
         </>
     );

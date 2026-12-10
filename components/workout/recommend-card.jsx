@@ -2,18 +2,25 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, ChevronRight, Info, Play, Sparkles } from 'lucide-react';
+import { BookOpen, ChevronRight, Info, PersonStanding, Play, Sparkles } from 'lucide-react';
 import { DAYS, PLACES, recommendWorkout, recommendationToWorkout } from '../../lib/recommend.js';
 import { updateSettings } from '../../lib/state.js';
 import { useCommit } from '../app-context.jsx';
 import { Button, Card, SectionTitle, cx, fmt } from '../ui.jsx';
+import { BodyMap } from './body-map.jsx';
 
 /** Tarjeta "Entreno recomendado": sesión propuesta según volumen y recuperación. */
 export function RecommendCard({ state, today, onStart, onGuide }) {
     const commit = useCommit();
     const place = state.settings?.trainingPlace ?? 'gym';
     const [day, setDay] = useState(null);
-    const rec = useMemo(() => recommendWorkout(state.workouts, today, { place, goal: state.profile?.goal, day: day ?? undefined }), [state.workouts, today, place, state.profile?.goal, day]);
+    const [picking, setPicking] = useState(false);
+    const [muscles, setMuscles] = useState([]);
+    const custom = picking && muscles.length > 0;
+    const rec = useMemo(
+        () => recommendWorkout(state.workouts, today, { place, goal: state.profile?.goal, day: day ?? undefined, muscles: custom ? muscles : undefined }),
+        [state.workouts, today, place, state.profile?.goal, day, custom, muscles]
+    );
 
     const setPlace = (id) => commit((s) => updateSettings(s, { trainingPlace: id }));
 
@@ -46,13 +53,31 @@ export function RecommendCard({ state, today, onStart, onGuide }) {
                             type="button"
                             role="radio"
                             aria-checked={day === id}
-                            onClick={() => setDay(id)}
-                            className={cx('shrink-0 rounded-full border px-3 py-1 text-xs font-semibold', day === id ? 'border-primary bg-primary text-primary-fg' : 'border-border text-muted hover:text-fg')}
+                            onClick={() => {
+                                setDay(id);
+                                setPicking(false);
+                            }}
+                            className={cx('shrink-0 rounded-full border px-3 py-1 text-xs font-semibold', !picking && day === id ? 'border-primary bg-primary text-primary-fg' : 'border-border text-muted hover:text-fg')}
                         >
                             {label}
                         </button>
                     ))}
+                    <button
+                        type="button"
+                        role="radio"
+                        aria-checked={picking}
+                        onClick={() => setPicking(true)}
+                        className={cx('flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold', picking ? 'border-primary bg-primary text-primary-fg' : 'border-border text-muted hover:text-fg')}
+                    >
+                        <PersonStanding className="h-3.5 w-3.5" aria-hidden /> Elegir músculos
+                    </button>
                 </div>
+                {picking && (
+                    <div className="rounded-2xl border border-border p-3">
+                        <p className="mb-2 text-center text-sm font-semibold">Toca los músculos que quieres entrenar hoy</p>
+                        <BodyMap selected={muscles} onChange={setMuscles} />
+                    </div>
+                )}
             </div>
 
             <p className="text-base font-semibold" data-testid="recommend-day">
@@ -60,7 +85,7 @@ export function RecommendCard({ state, today, onStart, onGuide }) {
             </p>
             <p className="mb-3 flex gap-1.5 text-xs text-muted">
                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                {day ? 'Sesión elegida por ti.' : rec.reason} ≈ {rec.estMinutes} min · {rec.totalSets} series.
+                {picking && !custom ? 'Marca al menos un músculo; mientras tanto te propongo esta sesión.' : day && !picking ? 'Sesión elegida por ti.' : rec.reason} ≈ {rec.estMinutes} min · {rec.totalSets} series.
             </p>
 
             {rec.items.length ? (
