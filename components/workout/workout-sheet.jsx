@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, Copy, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, Copy, Plus, Search, Trash2, X } from 'lucide-react';
 import { ACTIVITIES, EXERCISES, MUSCLES, WORKOUT_TYPES, estimateWorkoutKcal, exerciseHistory } from '../../lib/training.js';
 import { normalizeText } from '../../lib/foods-db.js';
 import { deleteWorkout, saveWorkout, validateWorkout, weightOn } from '../../lib/state.js';
@@ -9,6 +9,8 @@ import { formatShort } from '../../lib/dates.js';
 import { useCommit } from '../app-context.jsx';
 import { Alert, Button, Field, NumberInput, Segmented, Sheet, cx, fmt } from '../ui.jsx';
 import { useConfirm } from '../ui.jsx';
+import { getGuide } from '../../lib/exercise-guide.js';
+import { ExerciseGuideSheet } from '../exercise/exercise-guide.jsx';
 
 const RPE_TEXT = {
     1: 'Muy suave',
@@ -27,7 +29,7 @@ function emptyForm(type = 'strength') {
     return { type, title: '', activityId: '', durationMin: '', distanceKm: '', rpe: 7, notes: '', exercises: [] };
 }
 
-function toForm(w, { asCopy } = {}) {
+function toForm(w, { asCopy, planned } = {}) {
     return {
         ...emptyForm(w.type),
         ...w,
@@ -36,7 +38,7 @@ function toForm(w, { asCopy } = {}) {
         durationMin: String(w.durationMin ?? ''),
         distanceKm: w.distanceKm == null ? '' : String(w.distanceKm),
         rpe: w.rpe ?? 7,
-        exercises: (w.exercises ?? []).map((ex) => ({ ...ex, sets: ex.sets.map((s) => ({ reps: String(s.reps), weightKg: String(s.weightKg ?? ''), done: asCopy ? true : s.done !== false })) }))
+        exercises: (w.exercises ?? []).map((ex) => ({ ...ex, sets: ex.sets.map((s) => ({ reps: String(s.reps), weightKg: String(s.weightKg ?? ''), done: asCopy ? !planned : s.done !== false })) }))
     };
 }
 
@@ -50,13 +52,15 @@ export function WorkoutSheet({ open, onClose, state, date, initial }) {
     const [form, setForm] = useState(emptyForm());
     const [picking, setPicking] = useState(false);
     const [showErrors, setShowErrors] = useState(false);
+    const [guideId, setGuideId] = useState(null);
     const editing = Boolean(initial && !initial.template);
 
     useEffect(() => {
         if (!open) return;
         setPicking(false);
         setShowErrors(false);
-        if (initial?.template) setForm(toForm(initial.template, { asCopy: true }));
+        setGuideId(null);
+        if (initial?.template) setForm(toForm(initial.template, { asCopy: true, planned: initial.planned }));
         else if (initial) setForm(toForm(initial));
         else setForm(emptyForm());
     }, [open, initial]);
@@ -129,7 +133,7 @@ export function WorkoutSheet({ open, onClose, state, date, initial }) {
             }
         >
             {picking ? (
-                <ExercisePicker onPick={addExercise} onBack={() => setPicking(false)} history={history} />
+                <ExercisePicker onPick={addExercise} onBack={() => setPicking(false)} history={history} onGuide={setGuideId} />
             ) : (
                 <div className="grid gap-5">
                     <Segmented
@@ -157,9 +161,16 @@ export function WorkoutSheet({ open, onClose, state, date, initial }) {
                                                         {last && ` · Mejor reciente (${formatShort(last.date)}): ${fmt(last.weightKg, 1)} kg × ${last.reps}`}
                                                     </p>
                                                 </div>
-                                                <Button variant="ghost" size="icon" onClick={() => set({ exercises: form.exercises.filter((_, j) => j !== i) })} aria-label={`Quitar ${ex.name}`}>
-                                                    <X className="h-4 w-4" />
-                                                </Button>
+                                                <div className="flex shrink-0">
+                                                    {getGuide(ex.exerciseId) && (
+                                                        <Button variant="ghost" size="icon" onClick={() => setGuideId(ex.exerciseId)} aria-label={`Ver técnica de ${ex.name}`}>
+                                                            <BookOpen className="h-4 w-4" />
+                                                        </Button>
+                                                    )}
+                                                    <Button variant="ghost" size="icon" onClick={() => set({ exercises: form.exercises.filter((_, j) => j !== i) })} aria-label={`Quitar ${ex.name}`}>
+                                                        <X className="h-4 w-4" />
+                                                    </Button>
+                                                </div>
                                             </div>
                                             <div className="grid grid-cols-[2rem_1fr_1fr_2.5rem_2.5rem] items-center gap-2 text-xs text-muted">
                                                 <span>Serie</span>
@@ -249,11 +260,24 @@ export function WorkoutSheet({ open, onClose, state, date, initial }) {
                     )}
                 </div>
             )}
+            <ExerciseGuideSheet
+                id={guideId}
+                onClose={() => setGuideId(null)}
+                goal={state.profile?.goal}
+                onAdd={
+                    picking
+                        ? (g) => {
+                              setGuideId(null);
+                              addExercise({ exerciseId: g.id, name: g.name, muscle: g.muscle });
+                          }
+                        : undefined
+                }
+            />
         </Sheet>
     );
 }
 
-function ExercisePicker({ onPick, onBack, history }) {
+function ExercisePicker({ onPick, onBack, history, onGuide }) {
     const [q, setQ] = useState('');
     const [customMuscle, setCustomMuscle] = useState('chest');
     const nq = normalizeText(q);
@@ -288,7 +312,7 @@ function ExercisePicker({ onPick, onBack, history }) {
                 <section key={m}>
                     <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">{MUSCLES[m]}</h3>
                     {l.map((e) => (
-                        <PickRow key={e.id} ex={{ exerciseId: e.id, name: e.name, muscle: e.muscle, equipment: e.equipment }} onPick={onPick} last={history[e.id]?.points.at(-1)} />
+                        <PickRow key={e.id} ex={{ exerciseId: e.id, name: e.name, muscle: e.muscle, equipment: e.equipment }} onPick={onPick} onGuide={onGuide} last={history[e.id]?.points.at(-1)} />
                     ))}
                 </section>
             ))}
@@ -311,18 +335,25 @@ function ExercisePicker({ onPick, onBack, history }) {
     );
 }
 
-function PickRow({ ex, onPick, last }) {
+function PickRow({ ex, onPick, onGuide, last }) {
     return (
-        <button type="button" onClick={() => onPick({ exerciseId: ex.exerciseId, name: ex.name, muscle: ex.muscle })} className="flex w-full items-center justify-between gap-2 rounded-xl px-2 py-2.5 text-left hover:bg-surface-2">
-            <span>
-                <span className="block text-sm font-medium">{ex.name}</span>
-                {ex.equipment && <span className="block text-xs text-muted">{ex.equipment}</span>}
-            </span>
-            {last && (
-                <span className="shrink-0 text-xs text-muted">
-                    {fmt(last.weightKg, 1)} kg × {last.reps}
+        <div className="flex items-center gap-1">
+            <button type="button" onClick={() => onPick({ exerciseId: ex.exerciseId, name: ex.name, muscle: ex.muscle })} className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-2 py-2.5 text-left hover:bg-surface-2">
+                <span className="min-w-0">
+                    <span className="block text-sm font-medium">{ex.name}</span>
+                    {ex.equipment && <span className="block text-xs text-muted">{ex.equipment}</span>}
                 </span>
+                {last && (
+                    <span className="shrink-0 text-xs text-muted">
+                        {fmt(last.weightKg, 1)} kg × {last.reps}
+                    </span>
+                )}
+            </button>
+            {onGuide && ex.exerciseId && getGuide(ex.exerciseId) && (
+                <Button variant="ghost" size="icon" onClick={() => onGuide(ex.exerciseId)} aria-label={`Ver técnica de ${ex.name}`}>
+                    <BookOpen className="h-4 w-4" />
+                </Button>
             )}
-        </button>
+        </div>
     );
 }

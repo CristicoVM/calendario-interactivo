@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarDays, Dumbbell, House, Settings, TrendingUp, Utensils } from 'lucide-react';
+import { BookOpen, CalendarDays, Dumbbell, House, Settings, TrendingUp, Utensils } from 'lucide-react';
 import { useAppState } from '../lib/store.js';
 import { useSyncStatus } from '../lib/sync-client.js';
 import { SyncBadge } from './account/account-card.jsx';
 import { AppProvider } from './app-context.jsx';
 import { ConfirmProvider, ToastProvider, cx } from './ui.jsx';
 import { Onboarding } from './onboarding.jsx';
+import { OAuthReturnNotice } from './account/social-buttons.jsx';
 
 const NAV = [
     { href: '/', label: 'Hoy', icon: House },
@@ -18,8 +19,11 @@ const NAV = [
     { href: '/calendario', label: 'Calendario', icon: CalendarDays }
 ];
 
-function isActive(pathname, href) {
-    return href === '/' ? pathname === '/' : pathname.startsWith(href);
+function isActive(pathname, href, exact = false) {
+    if (href === '/') return pathname === '/';
+    // En el móvil, la biblioteca de ejercicios cuelga de Entrenos
+    if (!exact && href === '/entrenos' && pathname.startsWith('/ejercicios')) return true;
+    return pathname.startsWith(href);
 }
 
 function Shell({ children }) {
@@ -48,15 +52,15 @@ function Shell({ children }) {
                     NutriFit
                 </Link>
                 <nav className="flex flex-1 flex-col gap-1" aria-label="Principal">
-                    {[...NAV, { href: '/ajustes', label: 'Ajustes', icon: Settings }].map(
+                    {[...NAV.slice(0, 3), { href: '/ejercicios', label: 'Ejercicios', icon: BookOpen }, ...NAV.slice(3), { href: '/ajustes', label: 'Ajustes', icon: Settings }].map(
                         ({ href, label, icon: Icon }) => (
                             <Link
                                 key={href}
                                 href={href}
-                                aria-current={isActive(pathname, href) ? 'page' : undefined}
+                                aria-current={isActive(pathname, href, true) ? 'page' : undefined}
                                 className={cx(
                                     'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
-                                    isActive(pathname, href)
+                                    isActive(pathname, href, true)
                                         ? 'bg-primary-soft text-primary'
                                         : 'text-muted hover:bg-surface-2 hover:text-fg'
                                 )}
@@ -111,6 +115,7 @@ export function AppShell({ children }) {
                     <div id="app-root">
                         <Shell>{children}</Shell>
                     </div>
+                    <OAuthReturnNotice />
                 </AppProvider>
             </ConfirmProvider>
         </ToastProvider>

@@ -45,3 +45,4 @@ yarn-error.log*
 /.data/
 /.e2e-data/
 /tests/e2e/.generated/
+__pycache__/

@@ -24,6 +24,41 @@ const products = {
     }
 };
 
+// Proveedor OAuth falso (Google, Microsoft, GitHub, Facebook comparten forma).
+// La prueba elige el usuario con las cookies mock_email / mock_verified / mock_deny.
+function oauth(req, res) {
+    const url = new URL(req.url, 'http://localhost');
+    const [, , provider, step] = url.pathname.split('/');
+    const json = (body, status = 200) => {
+        res.writeHead(status, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(body));
+    };
+    const decode = (token) => JSON.parse(Buffer.from(String(token).replace(/^Bearer /, ''), 'base64url').toString());
+    if (step === 'authorize') {
+        const back = new URL(url.searchParams.get('redirect_uri'));
+        // Identidad elegida por la prueba en una cookie (las cookies de localhost no dependen del puerto)
+        const cookie = Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=').map(decodeURIComponent)));
+        if (cookie.mock_deny) back.searchParams.set('error', 'access_denied');
+        else {
+            const who = { email: cookie.mock_email || 'oauth@example.com', verified: cookie.mock_verified !== '0', provider };
+            back.searchParams.set('code', Buffer.from(JSON.stringify(who)).toString('base64url'));
+        }
+        back.searchParams.set('state', url.searchParams.get('state'));
+        res.writeHead(302, { location: back.toString() });
+        return res.end();
+    }
+    if (step === 'token') {
+        let body = '';
+        req.on('data', (c) => (body += c));
+        req.on('end', () => json({ access_token: new URLSearchParams(body).get('code'), token_type: 'Bearer' }));
+        return;
+    }
+    const who = decode(req.headers.authorization);
+    if (step === 'userinfo') return json({ sub: `${who.provider}-${who.email}`, id: `${who.provider}-${who.email}`, email: who.email, email_verified: who.verified });
+    if (step === 'emails') return json([{ email: who.email, primary: true, verified: who.verified }]);
+    json({}, 404);
+}
+
 http
     .createServer((req, res) => {
         if (req.url === '/__requests') {
@@ -34,6 +69,7 @@ http
             res.writeHead(200);
             return res.end('ok');
         }
+        if (req.url.startsWith('/oauth/')) return oauth(req, res);
         const m = req.url.match(/^\/api\/v2\/product\/(\d+)\.json/);
         if (!m) {
             res.writeHead(404);

@@ -15,7 +15,8 @@ Además incluye cuentas con sincronización entre dispositivos, escáner de cód
 | **Comidas** | Cuatro formas de añadir alimentos: <br>• **Buscar** en una base de unos 150 alimentos con valores por 100 g (USDA/BEDCA), sin distinguir tildes y con raciones típicas. <br>• **Foto** (cámara o galería) analizada por IA. <br>• **Describir** en texto lo que comiste, también analizado por IA. <br>• **Manual**, con validación de coherencia energética (Atwater). <br>Además: alimentos propios, editar o borrar con deshacer, y copiar las comidas del día anterior. |
 | **Escáner de códigos de barras** | Cámara en vivo, foto de la etiqueta o código escrito a mano (EAN-8, EAN-13, UPC). <br>• Comprueba el dígito de control para descartar lecturas erróneas. <br>• Busca el producto en [Open Food Facts](https://world.openfoodfacts.org) (base abierta, sin clave) a través del servidor. <br>• Avisa si las calorías no cuadran con los macros o si faltan datos; en ese caso abre el formulario manual con lo que se sabe. <br>• Cada producto queda guardado: la siguiente vez se encuentra al instante y sin conexión. |
 | **Revisión de IA** | La IA nunca guarda nada directamente. Muestra cada alimento detectado con su confianza, y puedes: <br>• corregir los gramos y los valores; <br>• sustituirlos por los de la base de datos; <br>• desmarcar alimentos antes de añadirlos. |
-| **Entrenos** | Fuerza: ejercicios, series, repeticiones, peso y RPE; las series se rellenan con la última sesión. <br>Cardio: actividad, duración, distancia y ritmo. <br>Calorías estimadas con MET netos; 1RM estimado con Epley; repetir un entreno; ejercicios propios. |
+| **Entrenos** | Fuerza: ejercicios, series, repeticiones, peso y RPE; las series se rellenan con la última sesión. <br>Cardio: actividad, duración, distancia y ritmo. <br>Calorías estimadas con MET netos; 1RM estimado con Epley; repetir un entreno; ejercicios propios. <br>**Entreno recomendado:** propone empuje, tirón, pierna o cuerpo completo según las series de la semana y la recuperación (48 h), con el material disponible (gimnasio, mancuernas o sin material). |
+| **Ejercicios** | Biblioteca de más de 50 ejercicios con un avatar 3D animado que se puede girar 360° y resalta los músculos que trabajan. Cada ficha incluye variantes (mancuerna, polea, barra, máquina…), colocación (p. ej. la altura de la polea), pasos, consejos y errores frecuentes. |
 | **Progreso** | **Peso:** gráfica con media de 7 registros, ritmo semanal e IMC. <br>**Nutrición:** calorías frente al objetivo y reparto de macros. <br>**Entreno:** series semanales por músculo, frecuencia, progresiones y hallazgos por reglas. <br>Botón de **análisis con IA**; el resultado se guarda en un historial. |
 | **Gasto real adaptativo** *(distintivo)* | Las fórmulas pueden fallar un 10–20 %. Con 10 días de comidas completas y 4 pesadas en las últimas 4 semanas, la app **mide tu gasto real**: ingesta media − tendencia de peso (regresión lineal) × 7700 kcal/kg. <br>• Muestra el resultado con margen de error y nivel de confianza. <br>• Descarta días con muy pocas calorías registradas (suelen estar incompletos). <br>• Detecta datos incoherentes. <br>• Si la diferencia con la fórmula es de 100 kcal o más, propone ajustar los objetivos (con comparación antes/después) y avisa en Hoy. |
 | **Cierra tu día** *(distintivo)* | En Hoy, sugiere 3 alimentos con su ración que encajan con lo que te falta: prioriza la proteína, no se pasa de calorías ni de grasa, varía de categoría y prefiere lo que sueles comer. Se añaden con un toque (con deshacer). |
@@ -73,6 +74,21 @@ Para comprobar que la clave se detecta, abre `GET /api/ai/status`; debe devolver
 
 En un servidor propio (`npm start`) se usan archivos en `DATA_DIR` (por defecto `.data/`): haz copias de esa carpeta.
 
+### Entrar con Google, Microsoft, GitHub o Facebook
+
+Cada botón «Continuar con …» aparece solo si su proveedor tiene las dos variables de entorno. Al registrar la app en el proveedor, la **URL de redirección autorizada** es siempre `https://<tu-dominio>/api/auth/oauth/<proveedor>/callback`.
+
+| Proveedor | Dónde se crea | Variables |
+| --- | --- | --- |
+| Google (Gmail) | [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → Credenciales → ID de cliente de OAuth → *Aplicación web* | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| Microsoft (Outlook, Hotmail) | [Azure portal](https://portal.azure.com) → Registros de aplicaciones → *Solo cuentas personales de Microsoft* | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` |
+| GitHub | GitHub → Settings → Developer settings → OAuth Apps | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
+| Facebook | [Meta for Developers](https://developers.facebook.com/apps) → Crear app → Inicio de sesión con Facebook | `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` |
+
+- La URL pública se toma de `PUBLIC_URL` o, en Netlify, de `URL` (el dominio principal del sitio).
+- Si el email de la cuenta externa coincide con una cuenta existente y el proveedor lo da por verificado, se vinculan; si no, se crea una cuenta nueva sin contraseña (se puede añadir una después en Ajustes).
+- `GET /api/auth/me` lista los proveedores activos en `accounts.providers`.
+
 ### Escáner de códigos de barras
 
 No necesita configuración: usa la API pública de Open Food Facts desde el servidor. La cámara solo funciona en HTTPS (o en `localhost`).
@@ -104,11 +120,15 @@ npm run test:e2e    # 64 pruebas end-to-end con Playwright (32 escenarios × mó
 ## Arquitectura
 
 ```
-app/                 Páginas (App Router): Hoy, Comidas, Entrenos, Progreso, Calendario, Ajustes
+app/                 Páginas (App Router): Hoy, Comidas, Entrenos, Ejercicios, Progreso, Calendario, Ajustes
 app/api/ai/*         Rutas de servidor: status, food (foto/texto), training
 components/          UI (ui.jsx = sistema de componentes), hojas de comida y entreno, gráficas SVG
 lib/nutrition.js     Fórmulas nutricionales (BMR, TDEE, objetivos, Atwater, tendencias)
 lib/training.js      Ejercicios, MET, 1RM, volumen y análisis por reglas
+lib/exercise-guide.js  Fichas de técnica: variantes, colocación, pasos, consejos, errores y prescripción
+lib/recommend.js     Entreno recomendado (volumen semanal, recuperación y material)
+lib/avatar/          Avatar 3D con three.js: cuerpo con esqueleto, poses por articulación, animaciones y escena
+public/avatar/body.bin  Malla del cuerpo (generada con scripts/avatar/bake.py)
 lib/foods-db.js      Base de alimentos y búsqueda
 lib/state.js         Estado y transformaciones puras con validación
 lib/store.js         Persistencia en localStorage (sincronizada entre pestañas)
@@ -140,4 +160,13 @@ tests/unit, tests/e2e
 - Los productos de Open Food Facts los aporta la comunidad y pueden tener errores; la app avisa cuando los valores no cuadran.
 - Los límites de peticiones (IA, inicio de sesión, registros) se guardan en memoria, por instancia del servidor. Con varias instancias o funciones serverless son orientativos.
 - Las estimaciones nutricionales de la IA a partir de fotos son aproximadas y conviene revisarlas.
+- El avatar 3D muestra la trayectoria y los músculos implicados de forma aproximada; no sustituye a un entrenador.
 - La app no sustituye el consejo médico ni el de un dietista.
+
+## Créditos
+
+El cuerpo del avatar 3D se genera a partir de la malla base, el esqueleto, los pesos y los
+modificadores de [MakeHuman](https://github.com/makehumancommunity/makehuman), publicados
+como **CC0** (dominio público). Para regenerarlo: `python3 scripts/avatar/bake.py` (requiere
+numpy; descarga los archivos originales en `.cache/makehuman`). Ahí también se definen la
+pose de reposo, las zonas de cada músculo, el pantalón y el pelo (`scripts/avatar/regions.py`).

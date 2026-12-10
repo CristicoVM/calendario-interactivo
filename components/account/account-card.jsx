@@ -75,6 +75,11 @@ export function AccountCard() {
                                       ? `Última sincronización ${timeAgo(sync.lastSyncAt)}`
                                       : 'Aún no sincronizado'}
                             </p>
+                            {sync.user.providers?.length > 0 && (
+                                <p className="text-xs text-muted" data-testid="account-providers">
+                                    Conectada con {sync.user.providers.map(providerLabel).join(', ')}
+                                </p>
+                            )}
                         </div>
                     </div>
                     {sync.phase === 'expired' && (
@@ -100,7 +105,7 @@ export function AccountCard() {
                             <RefreshCw className="h-4 w-4" aria-hidden /> Sincronizar ahora
                         </Button>
                         <Button variant="outline" onClick={() => setPwOpen(true)}>
-                            <KeyRound className="h-4 w-4" aria-hidden /> Cambiar contraseña
+                            <KeyRound className="h-4 w-4" aria-hidden /> {sync.user.hasPassword === false ? 'Crear contraseña' : 'Cambiar contraseña'}
                         </Button>
                         <Button variant="outline" onClick={() => setLogoutOpen(true)}>
                             <LogOut className="h-4 w-4" aria-hidden /> Cerrar sesión
@@ -117,14 +122,17 @@ export function AccountCard() {
                 onClose={() => setSheet(null)}
                 onDone={(u, mode) => toast(mode === 'register' ? 'Cuenta creada. Tus datos ya se sincronizan.' : `Sesión iniciada como ${u.email}`)}
             />
-            <PasswordSheet open={pwOpen} onClose={() => setPwOpen(false)} />
-            <DeleteAccountSheet open={delOpen} onClose={() => setDelOpen(false)} />
+            <PasswordSheet open={pwOpen} onClose={() => setPwOpen(false)} hasPassword={sync.user?.hasPassword !== false} />
+            <DeleteAccountSheet open={delOpen} onClose={() => setDelOpen(false)} hasPassword={sync.user?.hasPassword !== false} />
             <LogoutSheet open={logoutOpen} onClose={() => setLogoutOpen(false)} />
         </Card>
     );
 }
 
-function PasswordSheet({ open, onClose }) {
+const PROVIDER_LABELS = { google: 'Google', microsoft: 'Microsoft', github: 'GitHub', facebook: 'Facebook' };
+const providerLabel = (id) => PROVIDER_LABELS[id] ?? id;
+
+function PasswordSheet({ open, onClose, hasPassword }) {
     const toast = useToast();
     const [current, setCurrent] = useState('');
     const [next, setNext] = useState('');
@@ -137,7 +145,7 @@ function PasswordSheet({ open, onClose }) {
         setBusy(true);
         try {
             await changePassword(current, next);
-            toast('Contraseña cambiada. Los demás dispositivos tendrán que volver a iniciar sesión.');
+            toast(hasPassword ? 'Contraseña cambiada. Los demás dispositivos tendrán que volver a iniciar sesión.' : 'Contraseña creada. Ya puedes entrar también con tu email.');
             setCurrent('');
             setNext('');
             onClose();
@@ -148,16 +156,20 @@ function PasswordSheet({ open, onClose }) {
         }
     };
     return (
-        <Sheet open={open} onClose={onClose} title="Cambiar contraseña" size="sm">
+        <Sheet open={open} onClose={onClose} title={hasPassword ? 'Cambiar contraseña' : 'Crear contraseña'} size="sm">
             <form className="grid gap-4" onSubmit={submit}>
-                <Field label="Contraseña actual" id="pw-current">
-                    <input id="pw-current" type="password" className="input" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} data-autofocus />
-                </Field>
+                {hasPassword ? (
+                    <Field label="Contraseña actual" id="pw-current">
+                        <input id="pw-current" type="password" className="input" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} data-autofocus />
+                    </Field>
+                ) : (
+                    <p className="text-sm text-muted">Creaste la cuenta con un proveedor externo. Añade una contraseña para entrar también con tu email.</p>
+                )}
                 <Field label="Nueva contraseña" id="pw-next" hint="Mínimo 8 caracteres.">
                     <input id="pw-next" type="password" className="input" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
                 </Field>
                 {error && <Alert tone="bad">{error}</Alert>}
-                <Button type="submit" loading={busy} disabled={!current || !next}>
+                <Button type="submit" loading={busy} disabled={(hasPassword && !current) || !next}>
                     Guardar contraseña
                 </Button>
             </form>
@@ -165,7 +177,7 @@ function PasswordSheet({ open, onClose }) {
     );
 }
 
-function DeleteAccountSheet({ open, onClose }) {
+function DeleteAccountSheet({ open, onClose, hasPassword }) {
     const toast = useToast();
     const [password, setPassword] = useState('');
     const [busy, setBusy] = useState(false);
@@ -191,9 +203,15 @@ function DeleteAccountSheet({ open, onClose }) {
                 <p className="text-sm text-muted">
                     Se borrarán tu cuenta y todos los datos guardados en el servidor. Los datos de este dispositivo se conservan (puedes borrarlos después desde «Tus datos»). Esta acción no se puede deshacer.
                 </p>
-                <Field label="Confirma con tu contraseña" id="del-password">
-                    <input id="del-password" type="password" className="input" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} data-autofocus />
-                </Field>
+                {hasPassword ? (
+                    <Field label="Confirma con tu contraseña" id="del-password">
+                        <input id="del-password" type="password" className="input" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} data-autofocus />
+                    </Field>
+                ) : (
+                    <Field label="Escribe tu email para confirmar" id="del-password">
+                        <input id="del-password" type="email" className="input" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} data-autofocus />
+                    </Field>
+                )}
                 {error && <Alert tone="bad">{error}</Alert>}
                 <Button type="submit" variant="danger" loading={busy} disabled={!password}>
                     Eliminar cuenta definitivamente
