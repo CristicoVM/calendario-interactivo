@@ -61,6 +61,9 @@ En local, las cuentas funcionan sin configurar nada: los datos se guardan en `.d
 
 ### Configurar la IA
 
+**Opción gratuita: Google Gemini.** Crea una clave en [Google AI Studio](https://aistudio.google.com/apikey) y añádela como `GEMINI_API_KEY` (opcional: `GEMINI_MODEL`, por defecto `gemini-flash-latest`). El plan gratuito tiene límites diarios y Google puede usar los datos enviados para mejorar sus productos. Si también está `ANTHROPIC_API_KEY`, Claude se usa como respaldo cuando Gemini falla o se agota el límite.
+
+
 1. Crea una clave en [console.anthropic.com](https://console.anthropic.com) (API Keys). El uso de la API se factura por consumo.
 2. Define la variable de entorno `ANTHROPIC_API_KEY`:
    - **En local:** en `.env.local`.

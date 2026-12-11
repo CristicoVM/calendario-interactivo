@@ -107,7 +107,7 @@ export default function SettingsPage() {
                         </Alert>
                     ) : (
                         <Alert tone="warn" title="No configurada">
-                            Añade la variable de entorno <code>ANTHROPIC_API_KEY</code> en el servidor para activar el reconocimiento de alimentos por foto y el análisis con IA. El resto de la aplicación funciona sin ella.
+                            Añade la variable de entorno <code>GEMINI_API_KEY</code> (gratis con límite diario) o <code>ANTHROPIC_API_KEY</code> en el servidor para activar el reconocimiento de alimentos por foto y el análisis con IA. El resto de la aplicación funciona sin ella.
                         </Alert>
                     )}
                 </Card>

@@ -184,7 +184,7 @@ function SearchTab({ state, mealType, onMealType, onSave }) {
 function AINotConfigured() {
     return (
         <Alert tone="warn" title="Reconocimiento con IA no disponible">
-            El servidor no tiene configurada la clave de la API de Anthropic (<code>ANTHROPIC_API_KEY</code>). Mientras tanto puedes usar la búsqueda o la entrada manual. Consulta el README para activarla.
+            El servidor no tiene configurada ninguna clave de IA (<code>GEMINI_API_KEY</code> o <code>ANTHROPIC_API_KEY</code>). Mientras tanto puedes usar la búsqueda o la entrada manual. Consulta el README para activarla.
         </Alert>
     );
 }
@@ -321,7 +321,7 @@ function AITab({ mode, state, mealType, onMealType, onSave }) {
             </Button>
             {loading && <p className="text-center text-xs text-muted">Puede tardar unos segundos.</p>}
             <p className="text-center text-xs text-muted">
-                {mode === 'photo' ? 'La foto se envía' : 'La descripción se envía'} al servicio de IA (Anthropic) solo para este análisis y no se guarda en la aplicación.
+                {mode === 'photo' ? 'La foto se envía' : 'La descripción se envía'} al servicio de IA (Google Gemini o Anthropic Claude) solo para este análisis y no se guarda en la aplicación.
             </p>
         </div>
     );
