@@ -41,6 +41,11 @@ export default defineConfig({
                 GOOGLE_CLIENT_SECRET: 'test-secret',
                 GITHUB_CLIENT_ID: 'test-github',
                 GITHUB_CLIENT_SECRET: 'test-secret',
+                // Correos (recuperar contraseña, confirmar email) contra un Resend falso
+                RESEND_API_KEY: 'test-resend',
+                RESEND_BASE_URL: 'http://localhost:3101/resend',
+                EMAIL_FROM: 'NutriFit <test@example.com>',
+                FORGOT_LIMIT_PER_IP: '1000',
                 // Cuentas con almacenamiento en archivos (cada prueba usa emails únicos)
                 STORAGE_DRIVER: 'file',
                 DATA_DIR: '.e2e-data',

@@ -1,7 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Download, Sparkles, Star, Trash2, Upload, RotateCcw } from 'lucide-react';
+import { Download, Monitor, Moon, Sparkles, Star, Sun, Trash2, Upload, RotateCcw } from 'lucide-react';
+import { useTheme } from '../../lib/theme.js';
 import { getState, replaceState, resetState, useAppState } from '../../lib/store.js';
 import { deleteCustomFood, migrate, setProfile, targetsOn, updateSettings, validateProfile, weightOn } from '../../lib/state.js';
 import { calcTargets } from '../../lib/nutrition.js';
@@ -13,7 +14,7 @@ import { ActivityFields, GoalFields, PersonalFields } from '../../components/pro
 import { TargetsSummary } from '../../components/targets-summary.jsx';
 import { AccountCard } from '../../components/account/account-card.jsx';
 import { useSyncStatus } from '../../lib/sync-client.js';
-import { Alert, Badge, Button, Card, Field, NumberInput, SectionTitle, Sheet, fmt, useConfirm, useToast } from '../../components/ui.jsx';
+import { Alert, Badge, Button, Card, Field, NumberInput, SectionTitle, Segmented, Sheet, fmt, useConfirm, useToast } from '../../components/ui.jsx';
 
 export default function SettingsPage() {
     const state = useAppState();
@@ -67,6 +68,8 @@ export default function SettingsPage() {
             <PageHeader title="Ajustes" hideSettings />
             <div className="grid gap-4">
                 <AccountCard />
+
+                <AppearanceCard />
 
                 <Card>
                     <SectionTitle action={<Button variant="secondary" size="sm" onClick={() => setProfileOpen(true)}>Editar</Button>}>Perfil</SectionTitle>
@@ -306,5 +309,25 @@ function CustomTargetsSheet({ open, onClose, state }) {
                 {errs.length > 0 && <Alert tone="bad">{errs[0]}</Alert>}
             </div>
         </Sheet>
+    );
+}
+
+function AppearanceCard() {
+    const [theme, setTheme] = useTheme();
+    return (
+        <Card>
+            <SectionTitle>Apariencia</SectionTitle>
+            <Segmented
+                label="Tema de la app"
+                value={theme}
+                onChange={setTheme}
+                options={[
+                    { value: 'system', label: 'Automático', icon: <Monitor className="h-4 w-4" aria-hidden /> },
+                    { value: 'light', label: 'Claro', icon: <Sun className="h-4 w-4" aria-hidden /> },
+                    { value: 'dark', label: 'Oscuro', icon: <Moon className="h-4 w-4" aria-hidden /> }
+                ]}
+            />
+            <p className="mt-2 text-xs text-muted">«Automático» sigue el modo claro u oscuro de tu móvil u ordenador. Se guarda en este dispositivo.</p>
+        </Card>
     );
 }

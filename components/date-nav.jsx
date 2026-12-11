@@ -9,7 +9,7 @@ export function DateNav() {
     const { date, setDate } = useApp();
     const today = todayISO();
     return (
-        <div className="mb-4 flex items-center gap-1 rounded-2xl border border-border bg-surface p-1">
+        <div className="mb-4 flex items-center gap-1 rounded-[20px] bg-surface p-1 shadow-[var(--shadow-card)]">
             <Button variant="ghost" size="icon" onClick={() => setDate(addDays(date, -1))} aria-label="Día anterior">
                 <ChevronLeft className="h-5 w-5" />
             </Button>

@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CloudOff, Cloud, KeyRound, LogOut, RefreshCw, Trash2, UserRound } from 'lucide-react';
-import { changePassword, deleteAccount, logout, syncNow, useSyncStatus } from '../../lib/sync-client.js';
+import { CloudOff, Cloud, KeyRound, LogOut, MailCheck, RefreshCw, Trash2, UserRound } from 'lucide-react';
+import { changePassword, deleteAccount, logout, resendVerification, syncNow, useSyncStatus } from '../../lib/sync-client.js';
 import { Alert, Badge, Button, Card, Field, SectionTitle, Sheet, useToast } from '../ui.jsx';
 import { AccountSheet } from './account-sheet.jsx';
 
@@ -82,6 +82,13 @@ export function AccountCard() {
                             )}
                         </div>
                     </div>
+                    {sync.user.emailVerified ? (
+                        <p className="-mt-1 mb-3 flex items-center gap-1.5 text-xs font-medium text-good" data-testid="email-verified">
+                            <MailCheck className="h-3.5 w-3.5" aria-hidden /> Correo confirmado
+                        </p>
+                    ) : (
+                        sync.accounts?.mail && <VerifyEmailNotice />
+                    )}
                     {sync.phase === 'expired' && (
                         <Alert tone="warn" title="Sesión caducada" className="mb-3">
                             {sync.error}{' '}
@@ -260,5 +267,31 @@ function LogoutSheet({ open, onClose }) {
                 Tus datos seguirán guardados en tu cuenta. Si este dispositivo es compartido, elige borrar los datos de este dispositivo.
             </p>
         </Sheet>
+    );
+}
+
+function VerifyEmailNotice() {
+    const toast = useToast();
+    const [busy, setBusy] = useState(false);
+    const [sent, setSent] = useState(false);
+    const resend = async () => {
+        setBusy(true);
+        try {
+            await resendVerification();
+            setSent(true);
+            toast('Correo enviado. Revisa tu bandeja de entrada.');
+        } catch (err) {
+            toast(err.message, 'bad');
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <Alert tone="warn" title="Confirma tu correo" className="mb-3">
+            {sent ? 'Te hemos enviado un enlace. Ábrelo desde este u otro dispositivo (mira también en spam).' : 'Así podrás recuperar tu cuenta si olvidas la contraseña.'}{' '}
+            <button type="button" className="font-semibold text-primary" onClick={resend} disabled={busy}>
+                {busy ? 'Enviando…' : sent ? 'Reenviar' : 'Enviar enlace de confirmación'}
+            </button>
+        </Alert>
     );
 }
