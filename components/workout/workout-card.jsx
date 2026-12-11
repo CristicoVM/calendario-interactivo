@@ -19,7 +19,7 @@ export function WorkoutCard({ w, onOpen, onRepeat, showDate }) {
             ? `${w.exercises?.length ?? 0} ejercicios · ${v.sets} series${v.tonnage ? ` · ${fmt(v.tonnage)} kg` : ''}`
             : [getActivity(w.activityId)?.name, w.distanceKm ? `${fmt(w.distanceKm, 1)} km` : null].filter(Boolean).join(' · ');
     return (
-        <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-3">
+        <div className="flex items-center gap-3 rounded-[20px] bg-surface p-3 shadow-[var(--shadow-card)]">
             <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Abrir ${workoutTitle(w)}`}>
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">
                     <Icon className="h-5 w-5" aria-hidden />

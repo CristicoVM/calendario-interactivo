@@ -52,7 +52,7 @@ export function SocialButtons({ className, separator = true }) {
                     onClick={() => setGoing(p.id)}
                     aria-busy={going === p.id || undefined}
                     className={cx(
-                        'inline-flex h-11 items-center justify-center gap-3 rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-fg no-underline transition hover:bg-surface-2 active:scale-[0.98]',
+                        'inline-flex h-11 items-center justify-center gap-3 rounded-full border border-border bg-surface px-4 text-[15px] font-semibold text-fg no-underline transition hover:bg-surface-2 active:scale-[0.98]',
                         going && going !== p.id && 'pointer-events-none opacity-50'
                     )}
                 >

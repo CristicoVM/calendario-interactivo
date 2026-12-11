@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { analyzeFood, activeModels, isAIConfigured } from '../../lib/server/ai.js';
-import { geminiSchema, geminiStructuredCall } from '../../lib/server/gemini.js';
+import { geminiPing, geminiSchema, geminiStructuredCall } from '../../lib/server/gemini.js';
 import { FoodAnalysisSchema, DietPlanSchema } from '../../lib/ai-schemas.js';
 
 const FOOD = { isFood: true, description: 'Arroz chaufa', items: [{ name: 'Arroz frito', estimatedGrams: 250, confidence: 'media', per100: { kcal: 170, protein: 6, carbs: 24, fat: 6, fiber: 1 }, notes: '' }], warnings: [] };
@@ -38,6 +38,22 @@ describe('Gemini', () => {
         expect(body.contents[0].parts[0]).toEqual({ inlineData: { mimeType: 'image/jpeg', data: 'AAAA' } });
         expect(body.generationConfig.responseMimeType).toBe('application/json');
         expect(url).not.toContain('AIzaTEST');
+    });
+
+    it('si el modelo no admite fijar el razonamiento, repite sin esa opción', async () => {
+        const fetchImpl = vi
+            .fn()
+            .mockResolvedValueOnce(Response.json({ error: { message: 'Thinking budget is not supported for this model.' } }, { status: 400 }))
+            .mockResolvedValueOnce(ok(FOOD));
+        const r = await geminiStructuredCall({ system: 's', content: [{ type: 'text', text: 'x' }], schema: FoodAnalysisSchema, fetchImpl });
+        expect(r.isFood).toBe(true);
+        expect(JSON.parse(fetchImpl.mock.calls[0][1].body).generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
+        expect(JSON.parse(fetchImpl.mock.calls[1][1].body).generationConfig.thinkingConfig).toBeUndefined();
+    });
+
+    it('comprobación rápida de la clave', async () => {
+        expect(await geminiPing({ fetchImpl: async () => ok({ a: 1 }) })).toMatchObject({ ok: true });
+        expect(await geminiPing({ fetchImpl: async () => Response.json({ error: { message: 'models/x is not found' } }, { status: 404 }) })).toMatchObject({ ok: false, status: 404, error: expect.stringMatching(/not found/) });
     });
 
     it('límite gratuito agotado y respuestas no válidas', async () => {

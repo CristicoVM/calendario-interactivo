@@ -19,13 +19,13 @@ export function cx(...parts) {
 
 const BTN = {
     primary: 'bg-primary text-primary-fg hover:bg-primary-hover',
-    secondary: 'bg-surface-2 text-fg hover:bg-border',
-    outline: 'border border-border bg-surface text-fg hover:bg-surface-2',
-    ghost: 'text-fg hover:bg-surface-2',
-    danger: 'bg-bad text-white hover:opacity-90',
+    secondary: 'bg-primary-soft text-primary hover:brightness-95',
+    outline: 'bg-surface-2 text-primary hover:bg-border',
+    ghost: 'text-primary hover:bg-surface-2',
+    danger: 'bg-bad text-white hover:opacity-90 dark:text-black',
     'danger-ghost': 'text-bad hover:bg-bad-soft'
 };
-const SIZE = { sm: 'h-9 px-3 text-sm gap-1.5', md: 'h-11 px-4 text-sm gap-2', lg: 'h-12 px-5 text-base gap-2', icon: 'h-10 w-10' };
+const SIZE = { sm: 'h-9 px-3.5 text-sm gap-1.5', md: 'h-11 px-5 text-[15px] gap-2', lg: 'h-[52px] px-6 text-[17px] gap-2', icon: 'h-10 w-10' };
 
 export function Button({ variant = 'primary', size = 'md', loading = false, className, children, disabled, type = 'button', ...props }) {
     return (
@@ -33,7 +33,7 @@ export function Button({ variant = 'primary', size = 'md', loading = false, clas
             type={type}
             disabled={disabled || loading}
             className={cx(
-                'inline-flex shrink-0 items-center justify-center rounded-xl font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
+                'inline-flex shrink-0 items-center justify-center rounded-full font-semibold transition active:scale-[0.97] active:opacity-80 disabled:pointer-events-none disabled:opacity-40',
                 BTN[variant],
                 SIZE[size],
                 className
@@ -57,7 +57,7 @@ export function Card({ className, children, ...props }) {
 export function SectionTitle({ children, action, as: Tag = 'h2', className }) {
     return (
         <div className={cx('mb-3 flex items-center justify-between gap-2', className)}>
-            <Tag className="text-base font-semibold">{children}</Tag>
+            <Tag className="text-[17px] font-semibold tracking-tight">{children}</Tag>
             {action}
         </div>
     );
@@ -103,7 +103,7 @@ export function NumberInput({ value, onChange, decimals = true, className, ...pr
 
 export function Segmented({ options, value, onChange, label, size = 'md', className }) {
     return (
-        <div role="radiogroup" aria-label={label} className={cx('flex rounded-xl bg-surface-2 p-1', className)}>
+        <div role="radiogroup" aria-label={label} className={cx('flex rounded-[10px] bg-surface-2 p-0.5', className)}>
             {options.map((o) => {
                 const active = o.value === value;
                 return (
@@ -114,9 +114,9 @@ export function Segmented({ options, value, onChange, label, size = 'md', classN
                         aria-checked={active}
                         onClick={() => onChange(o.value)}
                         className={cx(
-                            'flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 font-medium transition',
+                            'flex flex-1 items-center justify-center gap-1.5 rounded-[8px] px-2 font-medium transition duration-200',
                             size === 'sm' ? 'h-8 text-xs' : size === 'tabs' ? 'h-12 flex-col gap-0.5 text-[11px] sm:h-9 sm:flex-row sm:gap-1.5 sm:text-sm' : 'h-9 text-sm',
-                            active ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg'
+                            active ? 'bg-seg-active font-semibold text-fg shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)]' : 'text-muted hover:text-fg'
                         )}
                     >
                         {o.icon}
@@ -165,7 +165,7 @@ export function Alert({ tone = 'info', title, children, className }) {
     };
     const { cls, Icon, ic } = map[tone];
     return (
-        <div className={cx('flex gap-3 rounded-xl p-3 text-sm', cls, className)} role={tone === 'bad' ? 'alert' : undefined}>
+        <div className={cx('flex gap-3 rounded-2xl p-3.5 text-sm', cls, className)} role={tone === 'bad' ? 'alert' : undefined}>
             <Icon className={cx('mt-0.5 h-4 w-4 shrink-0', ic)} aria-hidden />
             <div className="min-w-0">
                 {title && <p className="font-semibold">{title}</p>}
@@ -252,7 +252,7 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md' }) {
     const width = { sm: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl' }[size];
     return createPortal(
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-            <div className="absolute inset-0 bg-black/50" onClick={() => onCloseRef.current?.()} aria-hidden />
+            <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => onCloseRef.current?.()} aria-hidden />
             <div
                 ref={ref}
                 role="dialog"
@@ -260,20 +260,27 @@ export function Sheet({ open, onClose, title, children, footer, size = 'md' }) {
                 aria-labelledby={titleId}
                 tabIndex={-1}
                 className={cx(
-                    'animate-sheet relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-surface shadow-2xl outline-none sm:rounded-3xl',
+                    'animate-sheet relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-surface shadow-2xl outline-none sm:rounded-[28px]',
                     width
                 )}
             >
-                <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-                    <h2 id={titleId} className="text-base font-semibold">
+                <div className="mx-auto mt-2 h-[5px] w-9 shrink-0 rounded-full bg-border sm:hidden" aria-hidden />
+                <div className="grid grid-cols-[2.25rem_1fr_2.25rem] items-center gap-2 px-4 pb-2 pt-2 sm:pt-4">
+                    <span aria-hidden />
+                    <h2 id={titleId} className="truncate text-center text-[17px] font-semibold tracking-tight">
                         {title}
                     </h2>
-                    <Button variant="ghost" size="icon" onClick={() => onCloseRef.current?.()} aria-label="Cerrar">
-                        <X className="h-5 w-5" />
-                    </Button>
+                    <button
+                        type="button"
+                        onClick={() => onCloseRef.current?.()}
+                        aria-label="Cerrar"
+                        className="grid h-[30px] w-[30px] place-items-center justify-self-end rounded-full bg-surface-2 text-muted transition hover:text-fg active:scale-95"
+                    >
+                        <X className="h-4 w-4" strokeWidth={2.6} />
+                    </button>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
-                {footer && <div className="safe-bottom border-t border-border p-3">{footer}</div>}
+                {footer && <div className="safe-bottom border-t border-border/70 p-3">{footer}</div>}
             </div>
         </div>,
         document.body
@@ -337,8 +344,8 @@ export function ToastProvider({ children }) {
                     <div
                         key={t.id}
                         className={cx(
-                            'animate-sheet pointer-events-auto flex max-w-md items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium shadow-lg',
-                            t.tone === 'bad' ? 'bg-bad text-white' : 'bg-fg text-bg'
+                            'animate-sheet pointer-events-auto flex max-w-md items-center gap-3 rounded-full px-5 py-3 text-sm font-medium shadow-[0_8px_30px_rgb(0_0_0/0.18)]',
+                            t.tone === 'bad' ? 'bg-bad text-white dark:text-black' : 'glass text-fg ring-1 ring-border/60'
                         )}
                     >
                         {t.tone === 'bad' ? <CircleAlert className="h-4 w-4 shrink-0" aria-hidden /> : <CircleCheck className="h-4 w-4 shrink-0" aria-hidden />}

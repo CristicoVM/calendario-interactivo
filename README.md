@@ -59,6 +59,10 @@ Sin clave de API todo funciona salvo las funciones de IA. En ese caso, la interf
 
 En local, las cuentas funcionan sin configurar nada: los datos se guardan en `.data/` y el secreto de sesión se genera solo.
 
+- **Estilo iOS con modo claro y oscuro** (Ajustes → Apariencia: Automático, Claro u Oscuro). Colores, tipografía del sistema, barras translúcidas, hojas con asa y controles segmentados como en iPhone y Mac.
+- **Recuperar la contraseña por correo** («¿Olvidaste tu contraseña?» al iniciar sesión) y **confirmar el correo** al crear la cuenta. Requiere configurar el envío de correos (abajo).
+- **Análisis de fotos más rápido**: la IA tiene un tiempo máximo (`AI_TIME_BUDGET_MS`, 25 s por defecto) para responder antes de que el servidor corte la petición, y las fotos se reducen a 1280 px.
+
 ### Configurar la IA
 
 **Opción gratuita: Google Gemini.** Crea una clave en [Google AI Studio](https://aistudio.google.com/apikey) y añádela como `GEMINI_API_KEY` (opcional: `GEMINI_MODEL`, por defecto `gemini-flash-latest`). El plan gratuito tiene límites diarios y Google puede usar los datos enviados para mejorar sus productos. Si también está `ANTHROPIC_API_KEY`, Claude se usa como respaldo cuando Gemini falla o se agota el límite.
@@ -72,7 +76,7 @@ En local, las cuentas funcionan sin configurar nada: los datos se guardan en `.d
    - `ANTHROPIC_MODEL`: por defecto `claude-opus-5-5`.
    - `AI_RATE_LIMIT_PER_MINUTE`: por defecto 15 peticiones por minuto e IP.
 
-Para comprobar que la clave se detecta, abre `GET /api/ai/status`; debe devolver `{ "configured": true, ... }`.
+Para comprobar que la clave se detecta, abre `GET /api/ai/status`; debe devolver `{ "configured": true, ... }`. Con `GET /api/ai/status?check=1` además se prueba de verdad la clave de Gemini (`"gemini": { "ok": true }` o el motivo del fallo).
 
 ### Configurar las cuentas en Netlify
 
@@ -83,6 +87,15 @@ Para comprobar que la clave se detecta, abre `GET /api/ai/status`; debe devolver
 3. Vuelve a desplegar y comprueba `GET /api/auth/me`: debe devolver `"accounts": { "configured": true }`.
 
 En un servidor propio (`npm start`) se usan archivos en `DATA_DIR` (por defecto `.data/`): haz copias de esa carpeta.
+
+### Correos: recuperar la contraseña y confirmar el email
+
+Sin configurar, la app funciona igual pero no envía correos (lo indica al pulsar «¿Olvidaste tu contraseña?»). Opciones:
+
+- **Gmail (gratis, sin dominio propio):** activa la verificación en dos pasos en tu cuenta de Google, crea una *contraseña de aplicación* en [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) y añade `SMTP_USER` (tu Gmail) y `SMTP_PASS` (la contraseña de aplicación de 16 letras). Opcional: `SMTP_HOST` (por defecto `smtp.gmail.com`), `SMTP_PORT` (465) y `EMAIL_FROM`.
+- **Resend:** `RESEND_API_KEY` y `EMAIL_FROM` con un dominio verificado en Resend.
+
+Los enlaces son de un solo uso (1 h para la contraseña, 3 días para confirmar el email) y en el servidor solo se guarda su hash. Restablecer la contraseña cierra las demás sesiones. Si alguien entra con Google/Microsoft/… con el email de una cuenta con contraseña que nunca se confirmó, se anula esa contraseña (protección frente a cuentas creadas con un email ajeno).
 
 ### Entrar con Google, Microsoft, GitHub o Facebook
 

@@ -59,6 +59,25 @@ function oauth(req, res) {
     json({}, 404);
 }
 
+// Resend falso: guarda los correos y la prueba los lee con GET /resend/outbox?to=<email>.
+const outbox = [];
+function resend(req, res) {
+    const url = new URL(req.url, 'http://localhost');
+    if (req.method === 'POST' && url.pathname === '/resend/emails') {
+        let body = '';
+        req.on('data', (c) => (body += c));
+        req.on('end', () => {
+            outbox.push(JSON.parse(body));
+            res.writeHead(200, { 'content-type': 'application/json' });
+            res.end(JSON.stringify({ id: `mail-${outbox.length}` }));
+        });
+        return;
+    }
+    const to = url.searchParams.get('to');
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(outbox.filter((m) => m.to.includes(to))));
+}
+
 http
     .createServer((req, res) => {
         if (req.url === '/__requests') {
@@ -70,6 +89,7 @@ http
             return res.end('ok');
         }
         if (req.url.startsWith('/oauth/')) return oauth(req, res);
+        if (req.url.startsWith('/resend/')) return resend(req, res);
         const m = req.url.match(/^\/api\/v2\/product\/(\d+)\.json/);
         if (!m) {
             res.writeHead(404);

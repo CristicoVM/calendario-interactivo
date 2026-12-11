@@ -10,7 +10,9 @@ import { AppProvider } from './app-context.jsx';
 import { ConfirmProvider, ToastProvider, cx } from './ui.jsx';
 import { Onboarding } from './onboarding.jsx';
 import { OAuthReturnNotice } from './account/social-buttons.jsx';
+import { EmailLinkHandler } from './account/email-links.jsx';
 import { WaterReminderRunner } from './water-reminder.jsx';
+import { useTheme } from '../lib/theme.js';
 
 const NAV = [
     { href: '/', label: 'Hoy', icon: House },
@@ -28,6 +30,7 @@ function isActive(pathname, href, exact = false) {
 }
 
 function Shell({ children }) {
+    useTheme(); // sigue el modo del sistema si se elige «Automático»
     const state = useAppState();
     const pathname = usePathname();
 
@@ -45,9 +48,9 @@ function Shell({ children }) {
 
     return (
         <div className="min-h-dvh md:flex">
-            <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-border bg-surface p-4 md:flex">
-                <Link href="/" className="mb-6 flex items-center gap-2 px-2 text-lg font-bold no-underline">
-                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-fg">
+            <aside className="glass sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-border/70 p-4 md:flex">
+                <Link href="/" className="mb-6 flex items-center gap-2.5 px-2 text-xl font-bold tracking-tight no-underline">
+                    <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-b from-[#34c759] to-[#248a3d] text-white shadow-sm">
                         <Utensils className="h-5 w-5" aria-hidden />
                     </span>
                     NutriFit
@@ -60,10 +63,10 @@ function Shell({ children }) {
                                 href={href}
                                 aria-current={isActive(pathname, href, true) ? 'page' : undefined}
                                 className={cx(
-                                    'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
+                                    'flex items-center gap-3 rounded-[10px] px-3 py-2 text-[15px] font-medium transition',
                                     isActive(pathname, href, true)
-                                        ? 'bg-primary-soft text-primary'
-                                        : 'text-muted hover:bg-surface-2 hover:text-fg'
+                                        ? 'bg-primary text-primary-fg shadow-sm'
+                                        : 'text-fg hover:bg-surface-2 [&_svg]:text-primary'
                                 )}
                             >
                                 <Icon className="h-5 w-5" aria-hidden />
@@ -81,7 +84,7 @@ function Shell({ children }) {
 
             <nav
                 aria-label="Principal"
-                className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 backdrop-blur md:hidden"
+                className="glass safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-border/70 md:hidden"
             >
                 <ul className="mx-auto grid max-w-lg grid-cols-5">
                     {NAV.map(({ href, label, icon: Icon }) => {
@@ -92,11 +95,11 @@ function Shell({ children }) {
                                     href={href}
                                     aria-current={active ? 'page' : undefined}
                                     className={cx(
-                                        'flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium',
+                                        'flex h-[58px] flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition active:opacity-60',
                                         active ? 'text-primary' : 'text-muted'
                                     )}
                                 >
-                                    <Icon className="h-6 w-6" strokeWidth={active ? 2.4 : 1.8} aria-hidden />
+                                    <Icon className="h-[26px] w-[26px]" strokeWidth={active ? 2.3 : 1.7} aria-hidden />
                                     {label}
                                 </Link>
                             </li>
@@ -117,6 +120,7 @@ export function AppShell({ children }) {
                         <Shell>{children}</Shell>
                     </div>
                     <OAuthReturnNotice />
+                    <EmailLinkHandler />
                     <WaterReminderRunner />
                 </AppProvider>
             </ConfirmProvider>
@@ -129,7 +133,7 @@ export function PageHeader({ title, subtitle, action, hideSettings = false }) {
     return (
         <header className="mb-4 flex items-start justify-between gap-3">
             <div className="min-w-0">
-                <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+                <h1 className="text-[34px] font-bold leading-tight tracking-tight md:text-3xl">{title}</h1>
                 {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -138,7 +142,7 @@ export function PageHeader({ title, subtitle, action, hideSettings = false }) {
                     <Link
                         href="/ajustes"
                         aria-label="Ajustes"
-                        className="grid h-10 w-10 place-items-center rounded-xl text-muted hover:bg-surface-2 md:hidden"
+                        className="grid h-10 w-10 place-items-center rounded-full text-primary hover:bg-surface-2 md:hidden"
                     >
                         <Settings className="h-5 w-5" aria-hidden />
                     </Link>

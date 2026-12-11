@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import { login, register, useSyncStatus } from '../../lib/sync-client.js';
+import { login, register, requestPasswordReset, useSyncStatus } from '../../lib/sync-client.js';
 import { getState } from '../../lib/store.js';
 import { Alert, Button, Field, Segmented, Sheet } from '../ui.jsx';
 import { SocialButtons } from './social-buttons.jsx';
@@ -16,10 +16,12 @@ export function AccountSheet({ open, onClose, initialMode = 'login', onDone }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
     const [wasOpen, setWasOpen] = useState(false);
+    const [forgot, setForgot] = useState(false);
     // Con botones de Google/… arriba, no se abre el teclado automáticamente.
     const hasProviders = Boolean(useSyncStatus().accounts?.providers?.length);
     if (open && !wasOpen) {
         setWasOpen(true);
+        setForgot(false);
         setMode(initialMode);
         setError(null);
         setPassword('');
@@ -45,6 +47,14 @@ export function AccountSheet({ open, onClose, initialMode = 'login', onDone }) {
             setBusy(false);
         }
     };
+
+    if (forgot) {
+        return (
+            <Sheet open={open} onClose={onClose} title="Recuperar contraseña" size="sm">
+                <ForgotPassword email={email} setEmail={setEmail} onBack={() => setForgot(false)} />
+            </Sheet>
+        );
+    }
 
     return (
         <Sheet open={open} onClose={onClose} title={mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'} size="sm">
@@ -98,6 +108,11 @@ export function AccountSheet({ open, onClose, initialMode = 'login', onDone }) {
                         </button>
                     </div>
                 </Field>
+                {mode === 'login' && (
+                    <button type="button" className="-mt-2 justify-self-start text-sm font-medium text-primary" onClick={() => { setError(null); setForgot(true); }}>
+                        ¿Olvidaste tu contraseña?
+                    </button>
+                )}
                 {hasLocal && (
                     <p className="text-xs text-muted">
                         Los datos que ya tienes en este dispositivo se combinarán con los de tu cuenta; no se pierde nada.
@@ -116,6 +131,72 @@ export function AccountSheet({ open, onClose, initialMode = 'login', onDone }) {
                 </p>
             </form>
         </Sheet>
+    );
+}
+
+function ForgotPassword({ email, setEmail, onBack }) {
+    const accounts = useSyncStatus().accounts;
+    const [busy, setBusy] = useState(false);
+    const [sent, setSent] = useState(false);
+    const [error, setError] = useState(null);
+    const hasGoogle = accounts?.providers?.some((p) => p.id === 'google');
+    const submit = async (e) => {
+        e.preventDefault();
+        setError(null);
+        setBusy(true);
+        try {
+            await requestPasswordReset(email.trim());
+            setSent(true);
+        } catch (err) {
+            setError(err.message || 'No se pudo enviar el correo.');
+        } finally {
+            setBusy(false);
+        }
+    };
+    if (accounts && !accounts.mail) {
+        return (
+            <div className="grid gap-4">
+                <Alert tone="warn" title="Recuperación por correo no disponible">
+                    El servidor aún no tiene configurado el envío de correos.
+                    {hasGoogle ? ' Si usas Google con este mismo email, entra con «Continuar con Google»: tu cuenta y tus datos se conservan, y luego puedes crear una contraseña nueva en Ajustes.' : ''}
+                </Alert>
+                {hasGoogle && <SocialButtons separator={false} />}
+                <Button variant="outline" onClick={onBack}>
+                    Volver
+                </Button>
+            </div>
+        );
+    }
+    if (sent) {
+        return (
+            <div className="grid gap-4" data-testid="forgot-sent">
+                <Alert tone="good" title="Revisa tu correo">
+                    Si hay una cuenta con <strong>{email.trim()}</strong>, te hemos enviado un enlace para elegir una contraseña nueva. Caduca en 1 hora. Mira también en la carpeta de spam.
+                </Alert>
+                <Button variant="outline" onClick={onBack}>
+                    Volver a iniciar sesión
+                </Button>
+            </div>
+        );
+    }
+    return (
+        <form onSubmit={submit} className="grid gap-4" noValidate>
+            <p className="text-sm text-muted">Escribe el email de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.</p>
+            <Field label="Email" id="forgot-email">
+                <input id="forgot-email" type="email" className="input" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required data-autofocus />
+            </Field>
+            {error && (
+                <Alert tone="bad" title="No se pudo continuar">
+                    {error}
+                </Alert>
+            )}
+            <Button type="submit" size="lg" loading={busy} disabled={!email.trim()}>
+                Enviar enlace
+            </Button>
+            <Button variant="ghost" onClick={onBack}>
+                Volver
+            </Button>
+        </form>
     );
 }
 
