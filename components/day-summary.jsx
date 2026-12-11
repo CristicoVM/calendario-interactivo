@@ -6,6 +6,7 @@ import { sumEntries } from '../lib/nutrition.js';
 import { useCommit } from './app-context.jsx';
 import { Ring } from './charts.jsx';
 import { Button, Card, ProgressBar, fmt } from './ui.jsx';
+import { WaterReminderButton } from './water-reminder.jsx';
 
 export function useDayData(state, date) {
     const targets = targetsOn(state, date);
@@ -99,6 +100,7 @@ export function WaterCard({ state, date }) {
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
+                    <WaterReminderButton goalMl={goal} />
                     <Button variant="outline" size="icon" onClick={() => change(-250)} disabled={ml <= 0} aria-label="Quitar un vaso (250 ml)">
                         <Minus className="h-4 w-4" />
                     </Button>

@@ -10,6 +10,7 @@ import { AppProvider } from './app-context.jsx';
 import { ConfirmProvider, ToastProvider, cx } from './ui.jsx';
 import { Onboarding } from './onboarding.jsx';
 import { OAuthReturnNotice } from './account/social-buttons.jsx';
+import { WaterReminderRunner } from './water-reminder.jsx';
 
 const NAV = [
     { href: '/', label: 'Hoy', icon: House },
@@ -116,6 +117,7 @@ export function AppShell({ children }) {
                         <Shell>{children}</Shell>
                     </div>
                     <OAuthReturnNotice />
+                    <WaterReminderRunner />
                 </AppProvider>
             </ConfirmProvider>
         </ToastProvider>

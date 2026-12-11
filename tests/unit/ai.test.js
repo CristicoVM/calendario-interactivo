@@ -69,6 +69,19 @@ describe('llamada a la API (cliente simulado)', () => {
         await expect(analyzeFood({ text: 'pizza' }, fakeClient({ stop_reason: 'end_turn', parsed_output: null }))).rejects.toThrow(/formato/);
         await expect(analyzeFood({ text: 'pizza' }, fakeClient({ stop_reason: 'max_tokens', parsed_output: null }))).rejects.toThrow(/incompleta/);
     });
+    it('si la cuenta no admite los modelos de respaldo, reintenta sin ellos', async () => {
+        const Anthropic = (await import('@anthropic-ai/sdk')).default;
+        const bad = (msg) => new Anthropic.BadRequestError(400, { type: 'error', error: { type: 'invalid_request_error', message: msg } }, msg, new Headers());
+        const ok = { stop_reason: 'end_turn', parsed_output: { isFood: true, description: 'x', items: [{ name: 'Arroz', estimatedGrams: 100, confidence: 'alta', per100: { kcal: 130, protein: 2.7, carbs: 28, fat: 0.3, fiber: 0.4 }, notes: '' }], warnings: [] } };
+        const parse = vi.fn().mockRejectedValueOnce(bad('fallbacks: not supported')).mockResolvedValueOnce(ok);
+        const r = await analyzeFood({ text: 'arroz' }, { client: { beta: { messages: { parse } } } });
+        expect(r.items).toHaveLength(1);
+        expect(parse.mock.calls[1][0].fallbacks).toBeUndefined();
+        expect(parse.mock.calls[1][0].betas).toBeUndefined();
+        // Si vuelve a fallar, se muestra el motivo real (sin claves)
+        const parse2 = vi.fn().mockRejectedValue(bad('model: not available sk-ant-abc123'));
+        await expect(analyzeFood({ text: 'arroz' }, { client: { beta: { messages: { parse: parse2 } } } })).rejects.toThrow(/rechazó la petición: model: not available \[clave\]/);
+    });
     it('sin clave configurada devuelve 503', async () => {
         const prev = process.env.ANTHROPIC_API_KEY;
         delete process.env.ANTHROPIC_API_KEY;
