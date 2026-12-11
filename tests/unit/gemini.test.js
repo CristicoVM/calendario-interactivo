@@ -51,6 +51,33 @@ describe('Gemini', () => {
         expect(JSON.parse(fetchImpl.mock.calls[1][1].body).generationConfig.thinkingConfig).toBeUndefined();
     });
 
+    it('si el esquema nativo no se admite o el modelo no existe, se adapta', async () => {
+        const fetchImpl = vi
+            .fn()
+            .mockResolvedValueOnce(Response.json({ error: { message: 'Invalid JSON payload received. Unknown name "responseJsonSchema"' } }, { status: 400 }))
+            .mockResolvedValueOnce(Response.json({ error: { message: 'models/gemini-flash-latest is not found' } }, { status: 404 }))
+            .mockResolvedValueOnce(Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '```json\n' + JSON.stringify(FOOD) + '\n```' }] } }] }));
+        const r = await geminiStructuredCall({ system: 's', content: [{ type: 'text', text: 'x' }], schema: FoodAnalysisSchema, fetchImpl });
+        expect(r.items).toHaveLength(1);
+        const second = JSON.parse(fetchImpl.mock.calls[1][1].body);
+        expect(second.generationConfig.responseJsonSchema).toBeUndefined();
+        expect(second.systemInstruction.parts[0].text).toContain('JSON Schema');
+        expect(fetchImpl.mock.calls[2][0]).toMatch(/gemini-2\.5-flash:generateContent$/);
+    });
+
+    it('si fallan Gemini y Claude, se muestra el error de Gemini', async () => {
+        process.env.ANTHROPIC_API_KEY = 'sk-ant-test';
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockImplementation(async (url) =>
+                String(url).includes('generativelanguage')
+                    ? Response.json({ error: { message: 'quota' } }, { status: 429 })
+                    : Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } }, { status: 400 })
+            )
+        );
+        await expect(analyzeFood({ text: 'arroz chaufa' })).rejects.toThrow(/límite gratuito de Gemini.*Claude no tiene saldo/);
+    });
+
     it('comprobación rápida de la clave', async () => {
         expect(await geminiPing({ fetchImpl: async () => ok({ a: 1 }) })).toMatchObject({ ok: true });
         expect(await geminiPing({ fetchImpl: async () => Response.json({ error: { message: 'models/x is not found' } }, { status: 404 }) })).toMatchObject({ ok: false, status: 404, error: expect.stringMatching(/not found/) });

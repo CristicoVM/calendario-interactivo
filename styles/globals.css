@@ -42,10 +42,10 @@
     --border: #38383a;
     --fg: #ffffff;
     --muted: #98989f;
-    --primary: #30d158;
-    --primary-hover: #4cdb6f;
+    --primary: #24a148;
+    --primary-hover: #2bb553;
     --primary-soft: #11351c;
-    --primary-fg: #002a0c;
+    --primary-fg: #ffffff;
     --seg-active: #636366;
     --glass: rgb(28 28 30 / 0.72);
     --shadow-card: none;
@@ -71,10 +71,10 @@
         --border: #38383a;
         --fg: #ffffff;
         --muted: #98989f;
-        --primary: #30d158;
-        --primary-hover: #4cdb6f;
+        --primary: #24a148;
+        --primary-hover: #2bb553;
         --primary-soft: #11351c;
-        --primary-fg: #002a0c;
+        --primary-fg: #ffffff;
         --seg-active: #636366;
         --glass: rgb(28 28 30 / 0.72);
         --shadow-card: none;

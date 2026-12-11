@@ -14,6 +14,8 @@ export const viewport = {
     width: 'device-width',
     initialScale: 1,
     viewportFit: 'cover',
+    // La app tiene su propio modo oscuro: Chrome no debe oscurecerla por su cuenta
+    colorScheme: 'light dark',
     themeColor: [
         { media: '(prefers-color-scheme: light)', color: '#f2f2f7' },
         { media: '(prefers-color-scheme: dark)', color: '#000000' }
